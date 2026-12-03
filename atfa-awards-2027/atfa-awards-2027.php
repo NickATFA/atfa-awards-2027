@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ATFA Flooring Awards 2027
  * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
- * Version: 1.13.0
+ * Version: 1.14.0
  * Author: ATFA
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATFA_AWARDS_VERSION', '1.13.0' );
+define( 'ATFA_AWARDS_VERSION', '1.14.0' );
 define( 'ATFA_AWARDS_FILE', __FILE__ );
 define( 'ATFA_AWARDS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ATFA_AWARDS_URL', plugin_dir_url( __FILE__ ) );
@@ -161,6 +161,15 @@ function atfa_awards_categories() {
 		}
 	}
 	unset( $c );
+	// Category sponsors set in wp-admin (Awards sponsorship > Categories > Sponsor logos): a secured category whose
+	// company has a logo shows it, to staff until the logo is set to show on the awards pages.
+	if ( function_exists( 'atfa_aws_live_sponsors' ) ) {
+		foreach ( atfa_aws_live_sponsors() as $key => $sp ) {
+			if ( isset( $cats[ $key ] ) && empty( $cats[ $key ]['partner'] ) && empty( $cats[ $key ]['sponsor']['img'] ) ) {
+				$cats[ $key ]['sponsor'] = $sp;
+			}
+		}
+	}
 	return $cats;
 }
 
@@ -191,7 +200,8 @@ function atfa_awards_sponsor_tile( $sp ) {
 	if ( empty( $sp['img'] ) ) {
 		return '<div class="sponsor">Sponsor logo</div>';
 	}
-	$img = '<img src="' . esc_url( atfa_awards_img( $sp['img'] ) ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
+	$src = preg_match( '#^https?://#', $sp['img'] ) ? $sp['img'] : atfa_awards_img( $sp['img'] );
+	$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
 	if ( ! empty( $sp['url'] ) ) {
 		return '<a class="sponsor has-logo" href="' . esc_url( $sp['url'] ) . '" target="_blank" rel="noopener">' . $img . '</a>';
 	}

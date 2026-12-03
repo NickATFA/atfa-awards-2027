@@ -169,7 +169,7 @@ function atfa_aws_admin_categories() {
 						$stream = $c['stream'];
 						echo '<tr class="aws-stream"><td colspan="4">' . esc_html( isset( $labels[ $stream ] ) ? $labels[ $stream ] : $stream ) . '</td></tr>';
 					}
-					$locked = ! empty( $c['sponsor']['img'] ) && empty( $c['sponsor']['atfa'] );
+					$locked = ! empty( $c['sponsor']['img'] ) && empty( $c['sponsor']['atfa'] ) && empty( $c['sponsor']['live'] );
 					$via    = ( '' !== $s['member'] && isset( $codes[ $s['member'] ] ) ) ? 'Access code: ' . $codes[ $s['member'] ]['company'] : '';
 					?>
 					<tr>
@@ -206,7 +206,139 @@ function atfa_aws_admin_categories() {
 		</form>
 	</div>
 	<?php
+	atfa_aws_admin_logos( $cats, $statuses );
 }
+
+/**
+ * Sponsor logos: one row per company with a secured category. The logo goes on its categories' "Proudly sponsored by"
+ * slot and in the category sponsors strip on the awards pages: staff only until "Show on the awards pages" is ticked.
+ */
+function atfa_aws_admin_logos( $cats, $statuses ) {
+	$logos     = atfa_aws_logos();
+	$companies = array();
+	foreach ( $statuses as $key => $s ) {
+		if ( 'taken' !== $s['status'] || '' === trim( $s['sponsor'] ) || ! isset( $cats[ $key ] ) ) {
+			continue;
+		}
+		$k = atfa_aws_logo_key( $s['sponsor'] );
+		if ( ! isset( $companies[ $k ] ) ) {
+			$companies[ $k ] = array( 'company' => trim( $s['sponsor'] ), 'cats' => array() );
+		}
+		$companies[ $k ]['cats'][] = $cats[ $key ]['name'];
+	}
+	ksort( $companies );
+	?>
+	<div class="aws-sec" id="logos" style="margin-top:36px">
+		<h2>Sponsor logos</h2>
+		<p class="aws-lead">One row for each company with a <em>Secured</em> category. Its logo goes in the &ldquo;Proudly sponsored by&rdquo; spot on each of its categories and in the category sponsors strip on the awards pages.
+		Staff see a logo as soon as it's saved; tick <strong>Show on the awards pages</strong> when everyone can see it. Use a white or light logo on a transparent background (PNG or SVG): the awards pages are dark.
+		A company spelled differently on two categories gets two rows, so keep the sponsor names the same.</p>
+		<?php if ( ! $companies ) : ?>
+			<p class="aws-muted">No categories are secured yet.</p>
+		<?php else : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="atfa_aws_save_logos">
+			<?php wp_nonce_field( 'atfa_aws_save_logos' ); ?>
+			<table class="widefat striped" style="max-width:1200px">
+				<thead><tr><th style="width:24%">Sponsor</th><th style="width:26%">Logo</th><th style="width:28%">Website</th><th>Show on the awards pages</th></tr></thead>
+				<tbody>
+				<?php foreach ( $companies as $k => $co ) : ?>
+					<?php
+					$l   = isset( $logos[ $k ] ) ? $logos[ $k ] : array();
+					$id  = ! empty( $l['id'] ) ? (int) $l['id'] : 0;
+					$src = $id ? wp_get_attachment_image_url( $id, 'medium' ) : '';
+					?>
+					<tr>
+						<td><strong><?php echo esc_html( $co['company'] ); ?></strong><br><span class="aws-muted"><?php echo esc_html( implode( ', ', $co['cats'] ) ); ?></span>
+							<input type="hidden" name="logo[<?php echo esc_attr( $k ); ?>][company]" value="<?php echo esc_attr( $co['company'] ); ?>"></td>
+						<td>
+							<div class="aws-logo" data-aws-logo>
+								<span class="aws-logo-box"><?php echo $src ? '<img src="' . esc_url( $src ) . '" alt="">' : '<em>No logo yet</em>'; ?></span>
+								<input type="hidden" name="logo[<?php echo esc_attr( $k ); ?>][id]" value="<?php echo $id ? (int) $id : ''; ?>">
+								<span class="aws-actions">
+									<button type="button" class="button" data-aws-pick><?php echo $id ? 'Change' : 'Choose logo'; ?></button>
+									<button type="button" class="button-link" data-aws-clear<?php echo $id ? '' : ' hidden'; ?>>Remove</button>
+								</span>
+							</div>
+						</td>
+						<td><input type="url" style="width:100%" name="logo[<?php echo esc_attr( $k ); ?>][url]" value="<?php echo esc_attr( isset( $l['url'] ) ? $l['url'] : '' ); ?>" placeholder="https://"></td>
+						<td><label><input type="checkbox" name="logo[<?php echo esc_attr( $k ); ?>][public]" value="1" <?php checked( ! empty( $l['public'] ) ); ?>> Everyone</label>
+							<br><span class="aws-muted"><?php echo ! $id ? 'Shows a placeholder until a logo is chosen' : ( empty( $l['public'] ) ? 'Staff only for now' : 'Live on the awards pages' ); ?></span></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+			<p><button type="submit" class="button button-primary">Save logos</button></p>
+		</form>
+		<?php endif; ?>
+	</div>
+	<style>
+	.atfa-aws .aws-logo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+	.atfa-aws .aws-logo-box{display:flex;align-items:center;justify-content:center;width:150px;height:64px;background:#171412;border-radius:4px;padding:8px;box-sizing:border-box;color:#8F857A;font-size:12px}
+	.atfa-aws .aws-logo-box img{max-width:100%;max-height:100%;object-fit:contain}
+	</style>
+	<script>
+	(function(){
+		document.addEventListener('click',function(e){
+			var pick=e.target.closest('[data-aws-pick]'), clear=e.target.closest('[data-aws-clear]');
+			if(!pick&&!clear) return;
+			e.preventDefault();
+			var row=(pick||clear).closest('[data-aws-logo]'), box=row.querySelector('.aws-logo-box'), id=row.querySelector('input[type=hidden]'), rm=row.querySelector('[data-aws-clear]'), btn=row.querySelector('[data-aws-pick]');
+			if(clear){ id.value=''; box.innerHTML='<em>No logo yet</em>'; rm.hidden=true; btn.textContent='Choose logo'; return; }
+			if(!window.wp||!wp.media){ alert('The Media Library did not load. Reload the page and try again.'); return; }
+			var f=wp.media({title:'Sponsor logo',button:{text:'Use this logo'},library:{type:'image'},multiple:false});
+			f.on('select',function(){
+				var a=f.state().get('selection').first().toJSON(), u=(a.sizes&&a.sizes.medium)?a.sizes.medium.url:a.url;
+				id.value=a.id; box.innerHTML=''; var i=document.createElement('img'); i.src=u; i.alt=''; box.appendChild(i); rm.hidden=false; btn.textContent='Change';
+			});
+			f.open();
+		});
+	})();
+	</script>
+	<?php
+}
+
+add_action( 'admin_enqueue_scripts', function ( $hook ) {
+	if ( false !== strpos( (string) $hook, 'atfa-aws' ) ) {
+		wp_enqueue_media();
+	}
+} );
+
+add_action( 'admin_post_atfa_aws_save_logos', function () {
+	atfa_aws_admin_check( 'atfa_aws_save_logos' );
+	$logos = atfa_aws_logos();
+	$n     = 0;
+	// phpcs:disable WordPress.Security.NonceVerification
+	$rows = isset( $_POST['logo'] ) && is_array( $_POST['logo'] ) ? wp_unslash( $_POST['logo'] ) : array();
+	foreach ( $rows as $k => $row ) {
+		$k = sanitize_title( $k );
+		if ( '' === $k || ! is_array( $row ) ) {
+			continue;
+		}
+		$id  = isset( $row['id'] ) ? absint( $row['id'] ) : 0;
+		$new = array(
+			'company' => isset( $row['company'] ) ? atfa_aws_text( $row['company'], 120 ) : '',
+			'id'      => ( $id && wp_attachment_is_image( $id ) ) ? $id : 0,
+			'url'     => isset( $row['url'] ) ? esc_url_raw( trim( $row['url'] ) ) : '',
+			'public'  => ! empty( $row['public'] ),
+		);
+		$old = isset( $logos[ $k ] ) ? $logos[ $k ] : array();
+		if ( array_intersect_key( $old, $new ) == $new ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual
+			continue;
+		}
+		$logos[ $k ] = $new;
+		$n++;
+	}
+	// phpcs:enable
+	if ( $n ) {
+		update_option( ATFA_AWS_LOGOS, $logos, false );
+		if ( function_exists( 'rocket_clean_domain' ) ) {
+			rocket_clean_domain();
+		}
+	}
+	wp_safe_redirect( atfa_aws_admin_url( 'categories', array( 'aws_msg' => rawurlencode( $n ? 'Saved ' . $n . ' ' . _n( 'logo', 'logos', $n ) . '. The awards pages show it straight away.' : 'Nothing had changed.' ), 'aws_type' => 'success' ) ) . '#logos' );
+	exit;
+} );
 
 add_action( 'admin_post_atfa_aws_save_status', function () {
 	atfa_aws_admin_check( 'atfa_aws_save_status' );

@@ -33,6 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'ATFA_AWS_COOKIE', 'atfa_aws27' );
 define( 'ATFA_AWS_SETTINGS', 'atfa_aws_settings' );
 define( 'ATFA_AWS_STATUS', 'atfa_aws_status' );
+define( 'ATFA_AWS_LOGOS', 'atfa_aws_logos' );
 define( 'ATFA_AWS_CODES', 'atfa_aws_codes' );
 define( 'ATFA_AWS_REQUEST', 'atfa_aws_request' );
 // Code letters: no 0/O or 1/I/L to misread.
@@ -450,11 +451,59 @@ function atfa_aws_statuses() {
 		if ( ! in_array( $s['status'], array( 'available', 'hold', 'taken' ), true ) ) {
 			$s['status'] = 'available';
 		}
-		if ( ! empty( $c['sponsor']['img'] ) && empty( $c['sponsor']['atfa'] ) ) {
+		if ( ! empty( $c['sponsor']['img'] ) && empty( $c['sponsor']['atfa'] ) && empty( $c['sponsor']['live'] ) ) {
 			$s['status']  = 'taken';
 			$s['sponsor'] = $c['sponsor']['name'];
 		}
 		$out[ $key ] = $s;
+	}
+	return $out;
+}
+
+/**
+ * Sponsor logos set in wp-admin, one per company (a company with two categories shows the same logo on both):
+ * slug of the company name => array( company, id (Media Library attachment), url (their website), public ).
+ */
+function atfa_aws_logos() {
+	$logos = get_option( ATFA_AWS_LOGOS, array() );
+	return is_array( $logos ) ? $logos : array();
+}
+
+function atfa_aws_logo_key( $company ) {
+	return sanitize_title( trim( (string) $company ) );
+}
+
+/**
+ * The sponsor of each secured category whose company has a logo, as the awards pages want it. A logo that isn't set
+ * to show on the awards pages yet is for staff only. Reads the saved statuses directly, because atfa_aws_statuses()
+ * itself goes through the awards categories.
+ */
+function atfa_aws_live_sponsors() {
+	$saved = get_option( ATFA_AWS_STATUS, array() );
+	$logos = atfa_aws_logos();
+	$out   = array();
+	if ( ! is_array( $saved ) || ! $logos ) {
+		return $out;
+	}
+	$staff = function_exists( 'atfa_awards_is_staff' ) && atfa_awards_is_staff();
+	foreach ( $saved as $key => $s ) {
+		if ( ! is_array( $s ) || empty( $s['status'] ) || 'taken' !== $s['status'] || empty( $s['sponsor'] ) ) {
+			continue;
+		}
+		$k = atfa_aws_logo_key( $s['sponsor'] );
+		if ( ! isset( $logos[ $k ] ) || empty( $logos[ $k ]['id'] ) || ( empty( $logos[ $k ]['public'] ) && ! $staff ) ) {
+			continue;
+		}
+		$src = wp_get_attachment_image_url( (int) $logos[ $k ]['id'], 'medium_large' );
+		if ( ! $src ) {
+			continue;
+		}
+		$out[ $key ] = array(
+			'name' => $s['sponsor'],
+			'img'  => $src,
+			'url'  => isset( $logos[ $k ]['url'] ) ? $logos[ $k ]['url'] : '',
+			'live' => true,
+		);
 	}
 	return $out;
 }
