@@ -227,7 +227,7 @@
     return 'Open to the aisle on the ' + open.slice(0, -1).join(', ') + ' and ' + open[open.length - 1] + ' sides';
   }
 
-  function priceNote() { return CFG.priceNote || 'excl. GST'; }
+  function priceNote() { return CFG.priceNote || 'inc GST'; }
   function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
   function round3(n) { return Math.round(n * 1000) / 1000; }
   function sizeOk(s) { return !filt.size || s.size === filt.size; }

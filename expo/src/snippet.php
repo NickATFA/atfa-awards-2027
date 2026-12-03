@@ -95,7 +95,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			// How long (seconds) to keep a copy of the sheet before asking Google again.
 			'cache_seconds' => 120,
 			'currency'      => 'AUD',
-			'price_note'    => 'excl. GST',
+			'price_note'    => 'inc GST',
 			// The Expo page's address, and the old floor plan page that forwards to it.
 			'page_slug'     => '__PAGE_SLUG__',
 			'old_page_id'   => __OLD_PAGE_ID__,
@@ -123,7 +123,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 	 * that talk about the Expo (the weekend page), so they always match the floor plan.
 	 */
 	function atfa_expo27_summary() {
-		return array( 'stands' => __STAND_TOTAL__, 'from' => __STAND_FROM__, 'note' => 'excl. GST' );
+		return array( 'stands' => __STAND_TOTAL__, 'from' => __STAND_FROM__, 'note' => 'inc GST' );
 	}
 
 	add_shortcode( 'atfa_expo27_floorplan', 'atfa_expo27_shortcode' );

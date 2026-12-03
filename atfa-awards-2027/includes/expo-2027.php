@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * ATFA Expo & Conference 2027: Hall 5 interactive floor plan
  * ---------------------------------------------------------------------------
- * Version 3.6.0 · 24 November 2026 · Prepared for ATFA (Nick Warren)
+ * Version 3.6.1 · 4 December 2026 · Prepared for ATFA (Nick Warren)
  *
  * WHAT THIS ADDS
  *   [atfa_expo27_page]               The ATFA Expo 2027 page at /expo-2027/: the dark awards-style
@@ -100,7 +100,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			// How long (seconds) to keep a copy of the sheet before asking Google again.
 			'cache_seconds' => 120,
 			'currency'      => 'AUD',
-			'price_note'    => 'excl. GST',
+			'price_note'    => 'inc GST',
 			// The Expo page's address, and the old floor plan page that forwards to it.
 			'page_slug'     => 'expo-2027',
 			'old_page_id'   => 19308,
@@ -128,7 +128,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 	 * that talk about the Expo (the weekend page), so they always match the floor plan.
 	 */
 	function atfa_expo27_summary() {
-		return array( 'stands' => 58, 'from' => 1400, 'note' => 'excl. GST' );
+		return array( 'stands' => 58, 'from' => 1400, 'note' => 'inc GST' );
 	}
 
 	add_shortcode( 'atfa_expo27_floorplan', 'atfa_expo27_shortcode' );
@@ -484,7 +484,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 		}
 		$done     = true;
 		$settings = atfa_expo27_settings();
-		$version  = '3.6.0';
+		$version  = '3.6.1';
 
 		// Staff: "Refresh from the sheet" in the staff bar (the page with ?refresh=1 on the end)
 		// pulls the latest from the sheet straight away, skipping the 2-minute cache.
@@ -932,7 +932,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 		}
 		$done     = true;
 		$settings = atfa_expo27_settings();
-		$version  = '3.6.0';
+		$version  = '3.6.1';
 		$photos   = atfa_expo27_page_photos();
 
 		// Staff: "Refresh from the sheet" reads the sheet straight away, skipping the cache.
@@ -1078,7 +1078,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
           <a class="btn btn-primary" href="#floor-plan" data-plan="open">Pick your stand</a>
           <a class="btn btn-ghost" href="#weekend">The weekend</a>
         </div>
-        <p class="xp-note ld d6">Stands from $1,400 excl. GST. Live availability on the floor plan below, and your enquiry goes straight to the ATFA team.</p>
+        <p class="xp-note ld d6">Stands from $1,400 inc GST. Live availability on the floor plan below, and your enquiry goes straight to the ATFA team.</p>
       </div>
     </div>
   </div>
@@ -1093,7 +1093,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
     </div>
     <div class="r">
       <span class="disp n" data-role="days" hidden></span>
-      <span class="nt" data-role="daysnote">58 stands from $1,400 excl. GST</span>
+      <span class="nt" data-role="daysnote">58 stands from $1,400 inc GST</span>
     </div>
   </div>
 </div>
@@ -1136,7 +1136,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
           <span class="disp" style="font-size:34px">Every stand, its size and price</span>
           <p class="xp-sd-text">Available stands are coloured by size. Stands on hold are marked, and sold stands show the exhibitor's name.</p>
           <ul class="xp-rate"><li><span>3 × 3 m · 9 m²</span><b>$1,400</b></li><li><span>3 × 6 m · 18 m²</span><b>$2,500</b></li><li><span>6 × 3 m · 18 m²</span><b>$2,500</b></li><li><span>6 × 6 m · 36 m²</span><b>$4,200</b></li></ul>
-          <span class="small" style="font-size:12px">Prices in AUD, excl. GST.</span>
+          <span class="small" style="font-size:12px">Prices in AUD, inc GST.</span>
         </div>
       </aside>
     </div>
@@ -1149,7 +1149,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 <div class="wrap sr">
   <div class="sec-head">
     <h2 class="disp" id="xp-prices-h" style="font-size:56px">Stand sizes and prices</h2>
-    <span class="small" style="font-size:13px">Larger stands save against the same area in 3 × 3 m stands. Prices in AUD, excl. GST.</span>
+    <span class="small" style="font-size:13px">Larger stands save against the same area in 3 × 3 m stands. Prices in AUD, inc GST.</span>
   </div>
   <div class="xp-prices"><div class="card xp-pc"><div class="top"><span class="eyebrow or">Base rate</span></div><span class="disp s">3 × 3 m</span><span class="disp p">$1,400</span><span class="m">9 m² · 32 stands<br>$155.56 per m²</span></div><div class="card xp-pc"><div class="top"><span class="eyebrow or">Save 10%</span></div><span class="disp s">3 × 6 m</span><span class="disp p">$2,500</span><span class="m">18 m² · 4 stands<br>$138.89 per m²</span></div><div class="card xp-pc"><div class="top"><span class="eyebrow or">Save 10%</span></div><span class="disp s">6 × 3 m</span><span class="disp p">$2,500</span><span class="m">18 m² · 18 stands<br>$138.89 per m²</span></div><div class="card xp-pc feat"><div class="top"><span class="eyebrow">Save 25%</span><span class="tag rib">Best value</span></div><span class="disp s">6 × 6 m</span><span class="disp p">$4,200</span><span class="m">36 m² · 4 stands<br>$116.67 per m²</span></div></div>
 </div>
@@ -1301,7 +1301,7 @@ ATFA_EXPO27_PAGE_HTML;
 
 	function atfa_expo27_page_css() {
 		return <<<'ATFA_EXPO27_PAGE_CSS'
-/* ATFA Expo 2027 page (v3.6.0). Same family as the awards page: black, Barlow Condensed and
+/* ATFA Expo 2027 page (v3.6.1). Same family as the awards page: black, Barlow Condensed and
    Montserrat, the orange, and warm charcoal bands for the chapters. Everything is scoped to .xp. */
 html{background:#0C0B0A !important}body{background:#0C0B0A !important;margin:0 !important;padding:0 !important}
 .xp{position:relative;min-height:100vh;box-sizing:border-box;background:#0C0B0A;color:#F4EFE7;font-family:'Montserrat',system-ui,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased;line-height:1.4;overflow-x:clip;text-align:left}
@@ -1865,7 +1865,7 @@ ATFA_EXPO27_PAGE_CSS;
 		return <<<'ATFA_EXPO27_PAGE_JS'
 /*!
  * ATFA Expo & Conference 2027 page: Hall 5 floor plan (dark), live stand data and the
- * full-screen plan for phones. Version 3.6.0
+ * full-screen plan for phones. Version 3.6.1
  *
  * How it works
  *   1. Draws Hall 5 from the geometry below, in the dark awards style.
@@ -2092,7 +2092,7 @@ ATFA_EXPO27_PAGE_CSS;
     return 'Open to the aisle on the ' + open.slice(0, -1).join(', ') + ' and ' + open[open.length - 1] + ' sides';
   }
 
-  function priceNote() { return CFG.priceNote || 'excl. GST'; }
+  function priceNote() { return CFG.priceNote || 'inc GST'; }
   function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
   function round3(n) { return Math.round(n * 1000) / 1000; }
   function sizeOk(s) { return !filt.size || s.size === filt.size; }
@@ -3980,7 +3980,7 @@ ATFA_EXPO27_PAGE_CSS;
 
   // Small hook for testing and for staff checking the plan from the console.
   window.ATFAExpo27Page = {
-    version: CFG.version || '3.6.0',
+    version: CFG.version || '3.6.1',
     reload: function () { load(false); },
     open: function (id) { if (id && BY_ID[id]) { selId = id; } openEx({}); },
     close: function () { closeEx(false); },
@@ -4078,7 +4078,7 @@ ATFA_EXPO27_HTML;
 
 	function atfa_expo27_css() {
 		return <<<'ATFA_EXPO27_CSS'
-/* ATFA Expo 2027 Hall 5 floor plan, v3.6.0.
+/* ATFA Expo 2027 Hall 5 floor plan, v3.6.1.
    Every rule is scoped to #atfa-expo27 (the plan) or #atfa-expo27-modal (the popup),
    so the theme and Elementor can't restyle the buttons, headings or links inside. */
 
@@ -4534,7 +4534,7 @@ ATFA_EXPO27_CSS;
 		return <<<'ATFA_EXPO27_JS'
 /*!
  * ATFA Expo & Conference 2027: Hall 5 interactive floor plan
- * Version 3.6.0
+ * Version 3.6.1
  *
  * How it works
  *   1. Draws Hall 5 from the geometry below (stands, stage, seating, exits).
@@ -4718,7 +4718,7 @@ ATFA_EXPO27_CSS;
     return s.open + (s.open === 1 ? ' side open' : ' sides open');
   }
 
-  function priceNote() { return CFG.priceNote || 'excl. GST'; }
+  function priceNote() { return CFG.priceNote || 'inc GST'; }
 
   function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
 
@@ -5950,7 +5950,7 @@ ATFA_EXPO27_CSS;
 
   // Small hook for testing and for staff checking the plan from the console.
   window.ATFAExpo27 = {
-    version: CFG.version || '3.6.0',
+    version: CFG.version || '3.6.1',
     reload: function () { load(false); },
     stands: function () {
       return STANDS.map(function (s) { return { id: s.id, status: s.status, name: s.name, url: s.url, open: s.open }; });

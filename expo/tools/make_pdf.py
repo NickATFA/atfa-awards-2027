@@ -202,7 +202,7 @@ td i, .legend i { display: inline-block; width: 3mm; height: 3mm; border: 0.3mm 
     {logo}
     <div class="ttl"><h1>ATFA Expo &amp; Conference 2027: Hall 5 Floor Plan</h1>
       <p>Sydney Showground, Sydney Olympic Park · May 2027 · Hall 5, 4,136 m²</p></div>
-    <div class="facts"><div><b>{len(GEO['stands'])}</b><span>Stands</span></div><div><b>{total_area} m²</b><span>Stand space</span></div><div><b>{money(sizes['3x3']['price'])}</b><span>From, excl. GST</span></div></div>
+    <div class="facts"><div><b>{len(GEO['stands'])}</b><span>Stands</span></div><div><b>{total_area} m²</b><span>Stand space</span></div><div><b>{money(sizes['3x3']['price'])}</b><span>From, inc GST</span></div></div>
   </header>
   <div class="main">
     <div class="planbox">{north}{svg}</div>
@@ -210,7 +210,7 @@ td i, .legend i { display: inline-block; width: 3mm; height: 3mm; border: 0.3mm 
       <div class="card"><h2>Stand sizes and prices</h2>
         <table><thead><tr><th>Size</th><th>Area</th><th class="r">Price</th><th class="r">Per m²</th><th class="r">Saving</th><th class="r">Stands</th></tr></thead>
         <tbody>{rate_rows}</tbody></table>
-        <p style="margin-top:3mm">Prices are in AUD and exclude GST. Larger stands include a saving against the same area in 3 × 3 m stands.</p>
+        <p style="margin-top:3mm">Prices are in AUD and include GST. Larger stands include a saving against the same area in 3 × 3 m stands.</p>
       </div>
       <div class="card"><h2>Demonstration and stage zone</h2>
         <p>South-east corner of the hall: a 5 × 5 m quadrant stage with 30 seats around the curved edge, main and delay speakers, and an AV / mix position.</p>
@@ -239,12 +239,12 @@ td i, .legend i { display: inline-block; width: 3mm; height: 3mm; border: 0.3mm 
   <header class="top">
     {logo}
     <div class="ttl"><h1>Stand schedule</h1><p>ATFA Expo &amp; Conference 2027 · Sydney Showground, Hall 5 · May 2027</p></div>
-    <div class="facts"><div><b>{len(GEO['stands'])}</b><span>Stands</span></div><div><b>{money(sum(s['price'] for s in GEO['stands']))}</b><span>All stands, excl. GST</span></div></div>
+    <div class="facts"><div><b>{len(GEO['stands'])}</b><span>Stands</span></div><div><b>{money(sum(s['price'] for s in GEO['stands']))}</b><span>All stands, inc GST</span></div></div>
   </header>
   <div class="sched-wrap" style="--cols:{ncols}">{sched}</div>
   <div class="notes">
     <div class="card"><h2>Notes</h2><ul>
-      <li>All prices are in Australian dollars and exclude GST.</li>
+      <li>All prices are in Australian dollars and include GST.</li>
       <li>Savings against the same area in 3 × 3 m stands: {savings_text}.</li>
       <li>"Open sides" are the sides of a stand facing an aisle{island_note}.</li>
       <li>Layout is a guide and may change before the event.</li></ul></div>

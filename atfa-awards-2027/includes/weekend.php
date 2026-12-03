@@ -323,7 +323,7 @@ function atfa_wk_label( $class ) {
  */
 function atfa_wk_expo_summary() {
 	$s = function_exists( 'atfa_expo27_summary' ) ? atfa_expo27_summary() : array();
-	return array_merge( array( 'stands' => 58, 'from' => 1400, 'note' => 'excl. GST' ), is_array( $s ) ? $s : array() );
+	return array_merge( array( 'stands' => 58, 'from' => 1400, 'note' => 'inc GST' ), is_array( $s ) ? $s : array() );
 }
 
 /**

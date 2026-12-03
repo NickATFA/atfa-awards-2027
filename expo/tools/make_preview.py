@@ -24,7 +24,7 @@ def main():
     js = re.search(r'<script id="atfa-expo27-js">.*?</script>', page, re.S).group(0)
     cfg = {"version": settings["version"], "restUrl": "", "csvUrl": "", "staticUrl": "",
            "enquiryEmail": "cherie@atfa.com.au", "enquiryName": "Cherie", "enquiryUrl": settings.get("enquiry_url", ""),
-           "pdfUrl": "", "currency": "AUD", "priceNote": "excl. GST"}
+           "pdfUrl": "", "currency": "AUD", "priceNote": "inc GST"}
     # No PDF button in the preview (the PDF is sent separately).
     shell = re.sub(r'<a class="afpx-btn is-ghost is-small"[^>]*>Download the PDF floor plan</a>', "", shell)
     snap = {"ok": True, "source": "live", "updated": None,

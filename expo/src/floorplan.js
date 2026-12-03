@@ -184,7 +184,7 @@
     return s.open + (s.open === 1 ? ' side open' : ' sides open');
   }
 
-  function priceNote() { return CFG.priceNote || 'excl. GST'; }
+  function priceNote() { return CFG.priceNote || 'inc GST'; }
 
   function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
 

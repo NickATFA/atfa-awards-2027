@@ -22,7 +22,7 @@ ATFA Flooring Awards 2027 plugin; the repo's README.md says how to release a cha
 58 stands (828 m²), from Phil's "Alternative layout with 58 booths" of 20 October 2026, drawn on
 this plan's own hall geometry, so every booth sits on whole metres (`tools/layout_alt58.py`):
 
-| Stands | Size | Price (excl. GST) |
+| Stands | Size | Price (inc GST) |
 |---|---|---|
 | B01 to B32 | 3 × 3 m | $1,400 |
 | G01 to G04 | 3 × 6 m | $2,500 |
@@ -172,3 +172,7 @@ v3.4.1 (awards plugin 1.9.1, 28 October 2026): new stand prices, excl. GST: 3 ×
 6 × 3 m $2,500, 6 × 6 m $4,200 ($116,600 if every stand sells). The savings shown against the same area in
 3 × 3 m stands are rounded down so they never overstate: 10% on the 18 m² stands (really 10.7%) and 25% on
 6 × 6 m. `tools/check_layout.py` now refuses a build whose saving doesn't match the prices.
+
+v3.6.1 (awards plugin 1.17.1, 4 December 2026): the stand prices include GST (Nick, 4 December 2026), so
+every price note now reads "inc GST": the Expo page, the floor plan's stand cards, size chips and list, the
+weekend page's "58 stands from $1,400" and the stand PDF. The prices themselves are unchanged.

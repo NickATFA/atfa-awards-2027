@@ -514,7 +514,7 @@ function atfa_wd_heads_up( $st, $aw, $sp, $bk ) {
 	if ( $st['total'] ) {
 		$left    = $st['value']['hold'] + $st['value']['available'];
 		$lines[] = sprintf(
-			'%d of %d Expo stands sold (%s excl. GST), %d on hold and %d for sale%s.',
+			'%d of %d Expo stands sold (%s inc GST), %d on hold and %d for sale%s.',
 			$st['counts']['sold'], $st['total'], atfa_wd_money( $st['value']['sold'] ), $st['counts']['hold'], $st['counts']['available'],
 			$left ? ': ' . atfa_wd_money( $left ) . ' still to sell' : ''
 		);

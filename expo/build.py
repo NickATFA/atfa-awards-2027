@@ -255,7 +255,7 @@ def main():
         "version": version, "restUrl": "https://test.local/api/stands", "csvUrl": "https://test.local/api/csv",
         "enquiryEmail": "cherie@atfa.com.au", "enquiryName": "Cherie",
         "enquiryUrl": settings.get("enquiry_url", ""), "pdfUrl": "",
-        "currency": "AUD", "priceNote": "excl. GST",
+        "currency": "AUD", "priceNote": "inc GST",
     }
     pdf_live = settings.get("pdf_url", "")
     if pdf_live.startswith("plugin:"):

@@ -1,7 +1,7 @@
 === ATFA Flooring Awards 2027 ===
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.17.0
+Stable tag: 1.17.1
 License: GPL-2.0-or-later
 
 The 2027 awards season pages for atfa.com.au.
@@ -49,7 +49,7 @@ Since 1.16.0 the plugin takes the 2027 entries itself, at /awards/enter/ (the [a
 Since 1.17.0 staff have one page for the whole weekend at /weekend-dashboard/ (the [atfa_weekend_dashboard] shortcode), in the Monday Brief look. "Weekend dashboard" is in the toolbar for staff, and on the Awards entries screen.
 
 * Who can open it: Editors, Administrators and the ATFA Staff role. Logged out goes to the login screen; any other login goes to the home page. The page is private and never cached.
-* Expo stands: every stand on the floor plan (data/expo-stands.json, from the Expo build) with its status and exhibitor from the stand sheet's Website tab, and what's sold and still to sell at the stand prices (excl. GST). Refresh reads the sheet straight away.
+* Expo stands: every stand on the floor plan (data/expo-stands.json, from the Expo build) with its status and exhibitor from the stand sheet's Website tab, and what's sold and still to sell at the stand prices (inc GST). Refresh reads the sheet straight away.
 * Awards entries: entries by category and stream, Newcomers ticks, entries the checks flagged, the latest entries. Staff tests aren't counted.
 * Category sponsors: each category's status, sponsor and logo, requests waiting, and the Principal Partner.
 * Ladies Breakfast: seats against places, reservations, sponsors and sponsor enquiries. Test reservations aren't counted.
