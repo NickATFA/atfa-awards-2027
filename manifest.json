@@ -1,12 +1,12 @@
 {
   "name": "ATFA Flooring Awards 2027",
   "slug": "atfa-awards-2027",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "requires": "6.0",
   "tested": "6.9",
   "requires_php": "7.4",
   "url": "https://github.com/NickATFA/atfa-awards-2027",
-  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.15.0",
+  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.15.1",
   "last_updated": "2026-12-04",
-  "changelog": "<p><strong>1.15.0</strong> (2026-12-04): Sponsor logos show white on the page and their own colours on hover; optional white version upload per sponsor</p>"
+  "changelog": "<p><strong>1.15.1</strong> (2026-12-04): Category sponsor logos no longer link to sponsor websites; website field removed</p>"
 }

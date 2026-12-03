@@ -240,7 +240,7 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 			<input type="hidden" name="action" value="atfa_aws_save_logos">
 			<?php wp_nonce_field( 'atfa_aws_save_logos' ); ?>
 			<table class="widefat striped" style="max-width:1200px">
-				<thead><tr><th style="width:20%">Sponsor</th><th style="width:22%">Colour logo <span class="aws-muted">(shows on hover)</span></th><th style="width:22%">White version <span class="aws-muted">(shows on the page)</span></th><th style="width:20%">Website</th><th>Show on the awards pages</th></tr></thead>
+				<thead><tr><th style="width:20%">Sponsor</th><th style="width:22%">Colour logo <span class="aws-muted">(shows on hover)</span></th><th style="width:22%">White version <span class="aws-muted">(shows on the page)</span></th><th>Show on the awards pages</th></tr></thead>
 				<tbody>
 				<?php foreach ( $companies as $k => $co ) : ?>
 					<?php
@@ -273,7 +273,6 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 								</span>
 							</div>
 						</td>
-						<td><input type="url" style="width:100%" name="logo[<?php echo esc_attr( $k ); ?>][url]" value="<?php echo esc_attr( isset( $l['url'] ) ? $l['url'] : '' ); ?>" placeholder="https://"></td>
 						<td><label><input type="checkbox" name="logo[<?php echo esc_attr( $k ); ?>][public]" value="1" <?php checked( ! empty( $l['public'] ) ); ?>> Everyone</label>
 							<br><span class="aws-muted"><?php echo ! $id ? 'Shows a placeholder until a logo is chosen' : ( empty( $l['public'] ) ? 'Staff only for now' : 'Live on the awards pages' ); ?></span></td>
 					</tr>
@@ -332,7 +331,6 @@ add_action( 'admin_post_atfa_aws_save_logos', function () {
 			'company' => isset( $row['company'] ) ? atfa_aws_text( $row['company'], 120 ) : '',
 			'id'      => ( $id && wp_attachment_is_image( $id ) ) ? $id : 0,
 			'white'   => ( ! empty( $row['white'] ) && wp_attachment_is_image( absint( $row['white'] ) ) ) ? absint( $row['white'] ) : 0,
-			'url'     => isset( $row['url'] ) ? esc_url_raw( trim( $row['url'] ) ) : '',
 			'public'  => ! empty( $row['public'] ),
 		);
 		$old = isset( $logos[ $k ] ) ? $logos[ $k ] : array();

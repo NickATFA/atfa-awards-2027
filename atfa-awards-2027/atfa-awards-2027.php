@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ATFA Flooring Awards 2027
  * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
- * Version: 1.15.0
+ * Version: 1.15.1
  * Author: ATFA
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATFA_AWARDS_VERSION', '1.15.0' );
+define( 'ATFA_AWARDS_VERSION', '1.15.1' );
 define( 'ATFA_AWARDS_FILE', __FILE__ );
 define( 'ATFA_AWARDS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ATFA_AWARDS_URL', plugin_dir_url( __FILE__ ) );
@@ -194,7 +194,7 @@ function atfa_awards_sponsors() {
 }
 
 /**
- * One sponsor tile: the logo linked to the sponsor's site, or a dashed placeholder until it is confirmed.
+ * One sponsor tile: the logo (not linked, so visitors stay on the site), or a dashed placeholder until it is confirmed.
  */
 function atfa_awards_sponsor_tile( $sp ) {
 	if ( empty( $sp['img'] ) ) {
@@ -216,9 +216,7 @@ function atfa_awards_sponsor_tile( $sp ) {
 	} else {
 		$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
 	}
-	if ( ! empty( $sp['url'] ) ) {
-		return '<a class="' . $cls . '" href="' . esc_url( $sp['url'] ) . '" target="_blank" rel="noopener">' . $img . '</a>';
-	}
+	// No links out: sponsor logos keep visitors on the ATFA site.
 	return '<div class="' . $cls . '" tabindex="0">' . $img . '</div>';
 }
 

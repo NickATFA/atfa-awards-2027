@@ -504,7 +504,6 @@ function atfa_aws_live_sponsors() {
 			'name'  => $s['sponsor'],
 			'img'   => $src,
 			'white' => $white ? $white : '',
-			'url'  => isset( $logos[ $k ]['url'] ) ? $logos[ $k ]['url'] : '',
 			'live' => true,
 		);
 	}
