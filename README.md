@@ -118,3 +118,25 @@ door: once it is published, /awards forwards to it for as long as /awards still 
 Crosbe's Thursday open afternoon shows to staff only, marked Proposed, until Crosbe is public and the afternoon is confirmed
 in the data file. Sign-ups from the page join the awards notify-me list (Awards signups), with a "Signed up for" column.
 
+
+## Awards entries (since 1.16.0)
+
+The entry form at /awards/enter/ and everything behind it. Every Enter button on the entries page goes there.
+
+- `atfa-awards-2027/data/entries.php` holds the season dates, the eligibility period (blank until ATFA confirms it), the
+  limit per category, who gets entry notices, the T&Cs link, the photo and file limits, the entry codes (RTG-27-014) and
+  the words that suggest a school. The dates, the period and the notice addresses can also be set in wp-admin
+  (Awards entries > Settings), which wins.
+- `atfa-awards-2027/includes/entries.php` makes the page (private, under /awards/, until it is published), works out who
+  is entering from the My Membership portal (`/atfa-portal/v1/me`), keeps entries as private `atfa_entry` posts, takes
+  photos and files (uploads/atfa-awards-2027/entries/, one folder per entry with a random name), runs the checks and
+  sends the emails. REST: `atfa-awards/v1/entries/...` (logged in, with the page's nonce).
+- `atfa-awards-2027/includes/entries-admin.php` is the wp-admin screen: counts, entries by category, the list with its
+  checks, each entry, status changes that email the entrant, CSV and photo ZIPs, settings.
+- `atfa-awards-2027/views/enter.php` is the page (login, membership and date gates, the styles) and
+  `atfa-awards-2027/assets/js/enter.js` draws the four steps, saves answers as they are typed and shrinks photos in
+  the browser (3000 px, JPEG) before uploading them one at a time.
+
+Rules: any login at a current financial member business can enter (Nick, 4 Dec 2026); the three-per-category limit
+counts across the business, and the staff list flags a business with more than one entry. Staff entries are tests
+(TEST-..., emailed to the staff member only, left out of the counts).

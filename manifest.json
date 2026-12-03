@@ -1,12 +1,12 @@
 {
   "name": "ATFA Flooring Awards 2027",
   "slug": "atfa-awards-2027",
-  "version": "1.15.3",
+  "version": "1.16.0",
   "requires": "6.0",
   "tested": "6.9",
   "requires_php": "7.4",
   "url": "https://github.com/NickATFA/atfa-awards-2027",
-  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.15.3",
+  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.16.0",
   "last_updated": "2026-12-04",
-  "changelog": "<p><strong>1.15.3</strong> (2026-12-04): Entries page: the twenty awards (where you enter) now sit straight under the 2025 winners; the season dates move down above Crosbe and the category sponsors</p>"
+  "changelog": "<p><strong>1.16.0</strong> (2026-12-04): Awards entries: the entry form at /awards/enter/ (phone first, photos from the camera roll, drafts that save as you go, Excellence nominations with supporting files), every Enter button on the entries page goes to it, and Awards entries in wp-admin with the checks, status emails, CSV and photo downloads. Staff entries are tests.</p>"
 }

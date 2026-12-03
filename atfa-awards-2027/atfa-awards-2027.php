@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ATFA Flooring Awards 2027
- * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
- * Version: 1.15.3
+ * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the entry form at /awards/enter/ with the entries under Awards entries, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
+ * Version: 1.16.0
  * Author: ATFA
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATFA_AWARDS_VERSION', '1.15.3' );
+define( 'ATFA_AWARDS_VERSION', '1.16.0' );
 define( 'ATFA_AWARDS_FILE', __FILE__ );
 define( 'ATFA_AWARDS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ATFA_AWARDS_URL', plugin_dir_url( __FILE__ ) );
@@ -74,6 +74,13 @@ require_once ATFA_AWARDS_DIR . 'includes/breakfast.php';
 // Ladies Breakfast, Awards Dinner). Private until published; once published, /awards forwards to it while /awards still
 // shows the coming-soon page. Details in data/weekend.php.
 require_once ATFA_AWARDS_DIR . 'includes/weekend.php';
+
+// Awards entries: the entry form at /awards/enter/ (staff only until it is published; staff entries are tests), and the
+// entries under Awards entries in wp-admin. Season dates and rules in data/entries.php.
+require_once ATFA_AWARDS_DIR . 'includes/entries.php';
+if ( is_admin() ) {
+	require_once ATFA_AWARDS_DIR . 'includes/entries-admin.php';
+}
 
 /* ---------------------------------------------------------------------------
  * Data shared by the views
@@ -698,6 +705,10 @@ function atfa_awards_share_texts() {
 		'entries' => array(
 			'title'       => 'ATFA Flooring Awards 2027: entries open',
 			'description' => 'Twenty awards, three ways to win. Enter from your phone in about ten minutes with photos straight from your camera roll. Entries close Wednesday 31 March 2027.',
+		),
+		'enter' => array(
+			'title'       => 'Enter the ATFA Flooring Awards 2027',
+			'description' => 'Enter from your phone in about ten minutes, with photos straight from your camera roll. Open to current financial ATFA members. Entries close Wednesday 31 March 2027.',
 		),
 		'sponsorship' => array(
 			'title'       => 'ATFA Flooring Awards 2027: category sponsorship',

@@ -15,6 +15,8 @@ foreach ( $cats as $c ) {
 		$streams[ $c['stream'] ][] = $c;
 	}
 }
+// The entry form (/awards/enter/): every Enter button goes there, with the category or kind of award picked already.
+$enter = atfa_ae_page_url();
 $stream_labels = array(
 	'member'     => 'Member voted · Project award',
 	'panel'      => 'Expert panel · Project award',
@@ -48,6 +50,8 @@ html{background:#0C0B0A !important}body{background:#0C0B0A !important;margin:0 !
 .aw .cat-row:hover{color:#FFFFFF}.aw .cat-row:hover .cat-more{color:#F8931F}
 .aw .cat-row:focus-visible{outline:2px solid #F8931F;outline-offset:2px}
 .aw .btn-dark{background:#1A1208;color:#F8931F;border-color:#1A1208}.aw .btn-dark:hover{background:#000;color:#FFA640}
+.aw .aw-enter{width:100%;margin-top:auto}
+.aw .grid3 > .card ul.cats{margin-bottom:4px}
 /* Category info panels: one dialog per award. Full-screen sheet on phones. */
 .aw dialog.catd{position:fixed;inset:0;margin:auto;width:min(1060px,calc(100% - 32px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:0;border:1px solid #2B2622;border-radius:8px;background:#121010;color:#F4EFE7;overflow:auto;overscroll-behavior:contain;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .aw dialog.catd::backdrop{background:rgba(0,0,0,.74);backdrop-filter:blur(2px)}
@@ -198,7 +202,7 @@ html.aw-lock{overflow:hidden}
   <a href="https://www.atfa.com.au/"><img src="<?php echo esc_url( $logo ); ?>" alt="ATFA Australasian Timber Flooring Association" style="height:46px;width:auto;display:block"></a>
   <div style="display:flex;gap:12px;flex-wrap:wrap">
     <a class="btn btn-ghost" href="https://www.atfa.com.au/my-membership/">Member login</a>
-    <a class="btn btn-primary" href="#how-it-works">Enter now</a>
+    <a class="btn btn-primary" href="<?php echo esc_url( $enter ); ?>">Enter now</a>
   </div>
 </div>
 </div>
@@ -213,7 +217,7 @@ html.aw-lock{overflow:hidden}
 <?php endif; ?>
     <p class="ld d4" style="font-size:22px;max-width:34ch;line-height:1.4;color:#B4A99A;margin:28px 0 0">Celebrating outstanding floors and the people behind them. Twenty awards, three ways to win.</p>
     <div class="ld d5" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:32px">
-      <a class="btn btn-primary" href="#how-it-works">Enter now</a>
+      <a class="btn btn-primary" href="<?php echo esc_url( $enter ); ?>">Enter now</a>
       <a class="btn btn-ghost" href="#categories">See the categories</a>
     </div>
     <p class="ld d6" style="font-size:13px;color:#B4A99A;margin:18px 0 0;max-width:44ch;line-height:1.5">Takes about ten minutes to enter, either from your phone or desktop. Photos go straight from your camera roll. This year is easier than ever!</p>
@@ -270,6 +274,7 @@ html.aw-lock{overflow:hidden}
       <li><?php echo atfa_awards_cat_row( $c ); ?></li>
 <?php endforeach; ?>
     </ul>
+    <a class="btn btn-primary aw-enter" href="<?php echo esc_url( atfa_ae_page_url( array( 'stream' => 'member' ) ) ); ?>">Enter a project</a>
   </div>
 
   <div class="card" style="padding:28px;display:flex;flex-direction:column;gap:18px;min-width:0;border-color:#F8931F">
@@ -285,7 +290,8 @@ html.aw-lock{overflow:hidden}
       <span class="tag tag-new" style="align-self:flex-start">New</span>
       <span style="font-size:14px;font-weight:700;line-height:1.4">School or learning-environment work and overseas projects are permitted if clearly disclosed and all other rules are met.</span>
     </div>
-    <p style="margin-top:auto;color:#8F857A;font-size:13px;line-height:1.5">Judging images are anonymous: no logos, watermarks or branding.</p>
+    <p style="color:#8F857A;font-size:13px;line-height:1.5">Judging images are anonymous: no logos, watermarks or branding.</p>
+    <a class="btn btn-primary aw-enter" href="<?php echo esc_url( atfa_ae_page_url( array( 'stream' => 'panel' ) ) ); ?>">Enter a project</a>
   </div>
 
   <div class="card" style="padding:28px;display:flex;flex-direction:column;gap:18px;min-width:0">
@@ -297,6 +303,7 @@ html.aw-lock{overflow:hidden}
       <li><?php echo atfa_awards_cat_row( $c ); ?></li>
 <?php endforeach; ?>
     </ul>
+    <a class="btn btn-primary aw-enter" href="<?php echo esc_url( atfa_ae_page_url( array( 'stream' => 'excellence' ) ) ); ?>">Make a nomination</a>
   </div>
 </div>
 
@@ -394,7 +401,7 @@ html.aw-lock{overflow:hidden}
 <div class="wrap sr" id="how-it-works" style="margin-top:96px">
 <h2 class="disp" style="font-size:72px;font-weight:700;margin:0 0 28px">How it works</h2>
 <div class="steps" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
-  <div class="step"><span class="n">1</span><span class="disp" style="font-size:30px;font-weight:600">Enter on your phone</span><span style="color:#B4A99A;font-size:14px;line-height:1.5">Log in with your ATFA website login (the same one as My Membership), pick a category, add photos from your camera roll. Save a draft and finish later. Up to three projects per category.</span></div>
+  <div class="step"><span class="n">1</span><span class="disp" style="font-size:30px;font-weight:600">Enter on your phone</span><span style="color:#B4A99A;font-size:14px;line-height:1.5">Log in with your ATFA website login (the same one as My Membership), pick a category, add photos from your camera roll. Save a draft and finish later. Up to three projects per category.</span><a href="<?php echo esc_url( $enter ); ?>" style="font-size:14px;font-weight:600;margin-top:auto">Start your entry &rarr;</a></div>
   <div class="step"><span class="n">2</span><span class="disp" style="font-size:30px;font-weight:600">ATFA checks every entry</span><span style="color:#B4A99A;font-size:14px;line-height:1.5">Financial membership, project location, completion date and category fit are confirmed before anything goes to a vote or a judge.</span></div>
   <div class="step"><span class="n">3</span><span class="disp" style="font-size:30px;font-weight:600">Members vote, panel judges</span><span style="color:#B4A99A;font-size:14px;line-height:1.5">One ballot per membership in each member-voted category: 3 votes for your first pick, 2 for your second, 1 for your third. The expert panel scores its three categories and picks the Newcomers winner.</span></div>
   <div class="step"><span class="n">4</span><span class="disp" style="font-size:30px;font-weight:600">Finalists, then the dinner</span><span style="color:#B4A99A;font-size:14px;line-height:1.5">Top three in each project category announced beforehand. Winners and runners-up revealed on the night.</span></div>
@@ -491,10 +498,14 @@ html.aw-lock{overflow:hidden}
 <?php endif; ?>
     </div>
     <div class="catd-foot">
-<?php if ( in_array( $c['stream'], array( 'newcomers', 'major' ), true ) ) : ?>
-      <a class="btn btn-primary" href="#how-it-works">How to enter</a>
+<?php if ( 'major' === $c['stream'] ) : ?>
+      <a class="btn btn-primary" href="#how-it-works">How it works</a>
+<?php elseif ( 'newcomers' === $c['stream'] ) : ?>
+      <a class="btn btn-primary" href="<?php echo esc_url( atfa_ae_page_url( array( 'stream' => 'member' ) ) ); ?>">Enter a member-voted project</a>
+<?php elseif ( 'excellence' === $c['stream'] ) : ?>
+      <a class="btn btn-primary" href="<?php echo esc_url( atfa_ae_page_url( array( 'cat' => $c['key'] ) ) ); ?>">Nominate for this award</a>
 <?php else : ?>
-      <a class="btn btn-primary" href="#how-it-works">Enter this category</a>
+      <a class="btn btn-primary" href="<?php echo esc_url( atfa_ae_page_url( array( 'cat' => $c['key'] ) ) ); ?>">Enter this category</a>
 <?php endif; ?>
       <div class="catd-nav">
         <button type="button" class="btn btn-ghost" data-nav="prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="M12 19l-7-7 7-7"></path></svg>Previous</button>

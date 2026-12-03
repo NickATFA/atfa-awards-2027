@@ -1,7 +1,7 @@
 === ATFA Flooring Awards 2027 ===
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.15.3
+Stable tag: 1.16.0
 License: GPL-2.0-or-later
 
 The 2027 awards season pages for atfa.com.au.
@@ -30,6 +30,19 @@ Since 1.10.0 the plugin also runs /awards/sponsorship/, the 2027 awards category
 * Requests: members pick up to two categories (Settings can change the number) and send the form. That emails Phil (copy to Nick), puts the categories on hold and sends the member a confirmation. Confirm or release each request under Requests, or set any category's status by hand under Categories. Requests sent from a staff login are tests: nothing is held and only the sender gets the emails.
 * EPOXY: once the categories are on EPOXY, put the link under Settings and the page sends people there instead of the form.
 * The offer itself (price, inclusions, dinner, contact) is in data/sponsorship.php.
+
+== Awards entries ==
+
+Since 1.16.0 the plugin takes the 2027 entries itself, at /awards/enter/ (the [atfa_awards_enter] shortcode). Every Enter button on the entries page goes there.
+
+* The page is made private the first time 1.16.0 runs, under /awards/. While it is private only staff can open it, and everyone else is sent to the awards page. Publish it in wp-admin on launch day, with the entries page.
+* Who can enter: any login at a current financial member business. Membership comes from My Membership (/wp-json/atfa-portal/v1/me), so the form shows what members see there. The three-per-category limit counts across the business.
+* Members can enter from the open date and change their entries until the close date (Awards entries > Settings; 1 February to 31 March 2027, 11:59 pm). An entry ATFA marks "Needs more information" stays changeable after the close.
+* Staff entries are tests: numbered TEST-..., emailed to the staff member only and left out of the counts. Delete them under Awards entries.
+* Four steps on a phone: category, details, photos (5 to 10 member voted, 8 to 15 expert panel, shrunk in the browser before upload) or supporting files (Excellence), then contributors, the Newcomers box and the declarations. Answers save as they are typed.
+* Each submitted entry emails the entrant a confirmation and sends a notice to the addresses under Settings (nick@atfa.com.au to start).
+* wp-admin > Awards entries: counts, entries by category, the checks (red needs a look, blue is information), each entry with its photos, status changes that email the entrant, CSV export and photo ZIPs.
+* Photos and files are kept in uploads/atfa-awards-2027/entries/, one folder per entry, outside the Media Library.
 
 == The weekend page ==
 
