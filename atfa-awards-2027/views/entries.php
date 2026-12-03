@@ -129,7 +129,7 @@ html.aw-lock{overflow:hidden}
 .aw .win .c{font-size:12px;color:#B4A99A;line-height:1.4}
 .aw .win .c strong{color:#F4EFE7;display:block;font-weight:600}
 @media (prefers-reduced-motion:reduce){.aw .ld,.aw .sr,.aw .bgwrap{animation:none}.aw .bg,.aw .cap{animation-play-state:paused}}
-/* Section bands: full-width tonal bands break the page into chapters (the season dates, the sponsors and categories,
+/* Section bands: full-width tonal bands break the page into chapters (the awards to enter, the season dates with the partner and sponsors,
    the awards dinner) and alternate with the black. On a band, cards, rules and dividers step up one tone. */
 .aw .band{position:relative;margin-top:96px;padding:88px 0;background:#1A1613;border-top:1px solid rgba(244,239,231,.08);border-bottom:1px solid rgba(244,239,231,.08)}
 .aw .band-tight{padding:64px 0}
@@ -253,80 +253,8 @@ html.aw-lock{overflow:hidden}
 </div>
 </div>
 
-<section class="band band-tight">
-<div class="wrap sr">
-<div class="eyebrow" style="margin-bottom:18px">The 2027 awards season · proposed dates</div>
-<div class="timeline" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">
-  <div class="tl now"><span class="eyebrow" style="color:#F8931F">Now</span><span class="disp" style="font-size:30px;font-weight:600">Entries open</span><span style="color:#B4A99A;font-size:14px">Mon 1 Feb to Wed 31 Mar</span></div>
-  <div class="tl"><span class="eyebrow">Step 2</span><span class="disp" style="font-size:30px;font-weight:600">Eligibility check</span><span style="color:#B4A99A;font-size:14px">1 to 9 Apr · ATFA reviews every entry</span></div>
-  <div class="tl"><span class="eyebrow">Step 3</span><span class="disp" style="font-size:30px;font-weight:600">Members vote</span><span style="color:#B4A99A;font-size:14px">Mon 12 Apr to Sun 2 May · panel judges at the same time</span></div>
-  <div class="tl"><span class="eyebrow">Step 4</span><span class="disp" style="font-size:30px;font-weight:600">Finalists announced</span><span style="color:#B4A99A;font-size:14px">Wed 5 May · top three in every project category</span></div>
-  <div class="tl"><span class="eyebrow">Step 5</span><span class="disp" style="font-size:30px;font-weight:600">Awards dinner</span><span style="color:#B4A99A;font-size:14px">Sat 22 May · Novotel Sydney Olympic Park</span></div>
-</div>
-</div>
-</section>
-
-<div class="wrap sr" style="margin-top:96px">
-<div style="display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:18px">
-  <h2 class="disp" style="font-size:56px;font-weight:700">New in 2027</h2>
-  <span style="color:#8F857A;font-size:13px">The biggest changes to the awards in years</span>
-</div>
-<div class="whatsnew" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
-  <div style="grid-column:span 6;min-width:0;background:#F8931F;color:#1A1208;border-radius:6px;padding:28px;display:flex;flex-direction:column;gap:10px">
-    <span class="tag" style="background:#1A1208;color:#F8931F;align-self:flex-start">New</span>
-    <span class="disp" style="font-size:44px;font-weight:700;color:#1A1208">Overseas and school projects can now be entered</span>
-    <p style="font-size:15px;line-height:1.5;max-width:56ch;color:#1A1208">The three expert panel categories accept projects outside Australia and New Zealand, and work installed in a school or learning environment. Disclose it clearly in your entry and meet the other rules, and the panel judges it on the same footing as everything else.</p>
-  </div>
-  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
-    <span class="eyebrow" style="color:#F8931F">New</span>
-    <span class="disp" style="font-size:30px;font-weight:700">Expert panel judging</span>
-    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Three technical categories judged on difficulty and craft by an appointed panel, not by popularity.</span>
-  </div>
-  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
-    <span class="eyebrow" style="color:#F8931F">New</span>
-    <span class="disp" style="font-size:30px;font-weight:700">3-2-1 member voting</span>
-    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Rank your top three floors in each category: your first pick gets 3 votes, your second 2 votes, your third 1 vote. One ballot per membership.</span>
-  </div>
-  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
-    <span class="eyebrow" style="color:#F8931F">New</span>
-    <span class="disp" style="font-size:30px;font-weight:700">Parquetry Floor</span>
-    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Parquetry gets its own member-voted category.</span>
-  </div>
-  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
-    <span class="eyebrow" style="color:#F8931F">New</span>
-    <span class="disp" style="font-size:30px;font-weight:700">Newcomers Award</span>
-    <span style="color:#B4A99A;font-size:13px;line-height:1.5">For members in their first five years who have never won or placed. Tick the box on any member-voted entry.</span>
-  </div>
-  <div class="card" style="grid-column:span 6;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
-    <span class="eyebrow" style="color:#F8931F">Easier</span>
-    <span class="disp" style="font-size:30px;font-weight:700">Enter and vote from your phone</span>
-    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Photos straight from your camera roll, drafts that save as you go, and voting that takes five minutes.</span>
-  </div>
-</div>
-</div>
-
-<section class="band">
-<div class="wrap sr">
-<?php if ( $partner ) : ?>
-<div class="ppf">
-  <a class="ppf-logo" href="<?php echo esc_url( $partner['url'] ); ?>" target="_blank" rel="noopener sponsored"><?php echo atfa_awards_partner_img( $partner, true ); ?></a>
-  <div class="ppf-t">
-    <span class="eyebrow" style="color:#F8931F"><?php echo esc_html( $partner['role'] ); ?> · ATFA Awards and Expo 2027</span>
-    <span class="disp">The 2027 awards are presented by <?php echo esc_html( $partner['name'] ); ?></span>
-    <p><?php echo esc_html( $partner['about'] ); ?></p>
-    <a class="ppf-go" href="<?php echo esc_url( $partner['url'] ); ?>" target="_blank" rel="noopener sponsored">Visit <?php echo esc_html( preg_replace( '#^https?://(www\.)?|/$#', '', $partner['url'] ) ); ?><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg></a>
-  </div>
-</div>
-<?php endif; ?>
-<div class="eyebrow<?php echo $partner ? ' sp-h' : ''; ?>" style="<?php echo $partner ? '' : 'margin-bottom:16px'; ?>">Category sponsors<?php echo function_exists( 'atfa_aws_awards_link' ) ? atfa_aws_awards_link() : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-<div class="sponsors" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
-<?php foreach ( atfa_awards_sponsors() as $sp ) : ?>
-  <?php echo atfa_awards_sponsor_tile( $sp ); ?>
-<?php endforeach; ?>
-</div>
-</div>
-
-<div class="wrap sr" id="categories" style="margin-top:80px">
+<section class="band" id="enter">
+<div class="wrap sr" id="categories">
 <div style="display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:28px">
   <h2 class="disp" style="font-size:72px;font-weight:700;max-width:14ch">Twenty awards. Three ways to win.</h2>
   <p style="max-width:44ch;color:#B4A99A;font-size:15px;line-height:1.5">Project awards are decided by members or by the new expert panel. Excellence awards recognise people, businesses and products. Tap any award for what goes in it, the rules, and examples from 2025.</p>
@@ -388,6 +316,77 @@ html.aw-lock{overflow:hidden}
     <p style="font-size:15px;line-height:1.5;color:#B4A99A;max-width:52ch">The overall winner and overall runner-up, chosen from the project category winners and runners-up. No separate entry required.</p>
     <button type="button" class="btn btn-ghost" data-cat="foty" style="align-self:flex-start;margin-top:6px">More info</button>
   </div>
+</div>
+</div>
+</section>
+
+<div class="wrap sr" style="margin-top:96px">
+<div style="display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:18px">
+  <h2 class="disp" style="font-size:56px;font-weight:700">New in 2027</h2>
+  <span style="color:#8F857A;font-size:13px">The biggest changes to the awards in years</span>
+</div>
+<div class="whatsnew" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
+  <div style="grid-column:span 6;min-width:0;background:#F8931F;color:#1A1208;border-radius:6px;padding:28px;display:flex;flex-direction:column;gap:10px">
+    <span class="tag" style="background:#1A1208;color:#F8931F;align-self:flex-start">New</span>
+    <span class="disp" style="font-size:44px;font-weight:700;color:#1A1208">Overseas and school projects can now be entered</span>
+    <p style="font-size:15px;line-height:1.5;max-width:56ch;color:#1A1208">The three expert panel categories accept projects outside Australia and New Zealand, and work installed in a school or learning environment. Disclose it clearly in your entry and meet the other rules, and the panel judges it on the same footing as everything else.</p>
+  </div>
+  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow" style="color:#F8931F">New</span>
+    <span class="disp" style="font-size:30px;font-weight:700">Expert panel judging</span>
+    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Three technical categories judged on difficulty and craft by an appointed panel, not by popularity.</span>
+  </div>
+  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow" style="color:#F8931F">New</span>
+    <span class="disp" style="font-size:30px;font-weight:700">3-2-1 member voting</span>
+    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Rank your top three floors in each category: your first pick gets 3 votes, your second 2 votes, your third 1 vote. One ballot per membership.</span>
+  </div>
+  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow" style="color:#F8931F">New</span>
+    <span class="disp" style="font-size:30px;font-weight:700">Parquetry Floor</span>
+    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Parquetry gets its own member-voted category.</span>
+  </div>
+  <div class="card" style="grid-column:span 3;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow" style="color:#F8931F">New</span>
+    <span class="disp" style="font-size:30px;font-weight:700">Newcomers Award</span>
+    <span style="color:#B4A99A;font-size:13px;line-height:1.5">For members in their first five years who have never won or placed. Tick the box on any member-voted entry.</span>
+  </div>
+  <div class="card" style="grid-column:span 6;min-width:0;padding:22px;display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow" style="color:#F8931F">Easier</span>
+    <span class="disp" style="font-size:30px;font-weight:700">Enter and vote from your phone</span>
+    <span style="color:#B4A99A;font-size:13px;line-height:1.5">Photos straight from your camera roll, drafts that save as you go, and voting that takes five minutes.</span>
+  </div>
+</div>
+</div>
+
+<section class="band">
+<div class="wrap sr">
+<div class="eyebrow" style="margin-bottom:18px">The 2027 awards season · proposed dates</div>
+<div class="timeline" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">
+  <div class="tl now"><span class="eyebrow" style="color:#F8931F">Now</span><span class="disp" style="font-size:30px;font-weight:600">Entries open</span><span style="color:#B4A99A;font-size:14px">Mon 1 Feb to Wed 31 Mar</span></div>
+  <div class="tl"><span class="eyebrow">Step 2</span><span class="disp" style="font-size:30px;font-weight:600">Eligibility check</span><span style="color:#B4A99A;font-size:14px">1 to 9 Apr · ATFA reviews every entry</span></div>
+  <div class="tl"><span class="eyebrow">Step 3</span><span class="disp" style="font-size:30px;font-weight:600">Members vote</span><span style="color:#B4A99A;font-size:14px">Mon 12 Apr to Sun 2 May · panel judges at the same time</span></div>
+  <div class="tl"><span class="eyebrow">Step 4</span><span class="disp" style="font-size:30px;font-weight:600">Finalists announced</span><span style="color:#B4A99A;font-size:14px">Wed 5 May · top three in every project category</span></div>
+  <div class="tl"><span class="eyebrow">Step 5</span><span class="disp" style="font-size:30px;font-weight:600">Awards dinner</span><span style="color:#B4A99A;font-size:14px">Sat 22 May · Novotel Sydney Olympic Park</span></div>
+</div>
+</div>
+<div class="wrap sr" style="margin-top:72px">
+<?php if ( $partner ) : ?>
+<div class="ppf">
+  <a class="ppf-logo" href="<?php echo esc_url( $partner['url'] ); ?>" target="_blank" rel="noopener sponsored"><?php echo atfa_awards_partner_img( $partner, true ); ?></a>
+  <div class="ppf-t">
+    <span class="eyebrow" style="color:#F8931F"><?php echo esc_html( $partner['role'] ); ?> · ATFA Awards and Expo 2027</span>
+    <span class="disp">The 2027 awards are presented by <?php echo esc_html( $partner['name'] ); ?></span>
+    <p><?php echo esc_html( $partner['about'] ); ?></p>
+    <a class="ppf-go" href="<?php echo esc_url( $partner['url'] ); ?>" target="_blank" rel="noopener sponsored">Visit <?php echo esc_html( preg_replace( '#^https?://(www\.)?|/$#', '', $partner['url'] ) ); ?><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5l7 7-7 7"></path></svg></a>
+  </div>
+</div>
+<?php endif; ?>
+<div class="eyebrow<?php echo $partner ? ' sp-h' : ''; ?>" style="<?php echo $partner ? '' : 'margin-bottom:16px'; ?>">Category sponsors<?php echo function_exists( 'atfa_aws_awards_link' ) ? atfa_aws_awards_link() : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+<div class="sponsors" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+<?php foreach ( atfa_awards_sponsors() as $sp ) : ?>
+  <?php echo atfa_awards_sponsor_tile( $sp ); ?>
+<?php endforeach; ?>
 </div>
 </div>
 </section>
