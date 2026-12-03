@@ -628,7 +628,7 @@ $config = array(
 <?php endforeach; ?>
 			</div>
 		</div>
-		<figcaption><?php echo $booking ? 'Your category on the awards page.' : 'Pick a category below and it shows here.'; ?> Logo, name and link go live on the awards page once your sponsorship is confirmed.</figcaption>
+		<figcaption><?php echo $booking ? 'Your category on the awards page.' : 'Pick a category below and it shows here.'; ?> Your logo goes live on the awards page once your sponsorship is confirmed.</figcaption>
 	</figure>
 	<div>
 		<span class="eyebrow" style="display:block;margin-bottom:22px">Through the 2027 season · proposed dates</span>
