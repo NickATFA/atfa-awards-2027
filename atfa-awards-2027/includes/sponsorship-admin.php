@@ -230,8 +230,8 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 	?>
 	<div class="aws-sec" id="logos" style="margin-top:36px">
 		<h2>Sponsor logos</h2>
-		<p class="aws-lead">One row for each company with a <em>Secured</em> category. Its logo goes in the &ldquo;Proudly sponsored by&rdquo; spot on each of its categories and in the category sponsors strip on the awards pages.
-		Staff see a logo as soon as it's saved; tick <strong>Show on the awards pages</strong> when everyone can see it. Use a white or light logo on a transparent background (PNG or SVG): the awards pages are dark.
+		<p class="aws-lead">One row for each company with a <em>Secured</em> category. Its logo goes in the &ldquo;Proudly sponsored by&rdquo; spot on each of its categories and in the category sponsors strip on the awards pages, in white, turning to its own colours on hover (like the Platinum logos on the homepage).
+		Staff see a logo as soon as it's saved; tick <strong>Show on the awards pages</strong> when everyone can see it. Use transparent PNGs or SVGs. Upload a white version too where the logo has detail inside it (letters in a box, a badge): without one, every part of the colour logo turns white.
 		A company spelled differently on two categories gets two rows, so keep the sponsor names the same.</p>
 		<?php if ( ! $companies ) : ?>
 			<p class="aws-muted">No categories are secured yet.</p>
@@ -240,13 +240,15 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 			<input type="hidden" name="action" value="atfa_aws_save_logos">
 			<?php wp_nonce_field( 'atfa_aws_save_logos' ); ?>
 			<table class="widefat striped" style="max-width:1200px">
-				<thead><tr><th style="width:24%">Sponsor</th><th style="width:26%">Logo</th><th style="width:28%">Website</th><th>Show on the awards pages</th></tr></thead>
+				<thead><tr><th style="width:20%">Sponsor</th><th style="width:22%">Colour logo <span class="aws-muted">(shows on hover)</span></th><th style="width:22%">White version <span class="aws-muted">(shows on the page)</span></th><th style="width:20%">Website</th><th>Show on the awards pages</th></tr></thead>
 				<tbody>
 				<?php foreach ( $companies as $k => $co ) : ?>
 					<?php
 					$l   = isset( $logos[ $k ] ) ? $logos[ $k ] : array();
 					$id  = ! empty( $l['id'] ) ? (int) $l['id'] : 0;
 					$src = $id ? wp_get_attachment_image_url( $id, 'medium' ) : '';
+					$wid = ! empty( $l['white'] ) ? (int) $l['white'] : 0;
+					$wsr = $wid ? wp_get_attachment_image_url( $wid, 'medium' ) : '';
 					?>
 					<tr>
 						<td><strong><?php echo esc_html( $co['company'] ); ?></strong><br><span class="aws-muted"><?php echo esc_html( implode( ', ', $co['cats'] ) ); ?></span>
@@ -258,6 +260,16 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 								<span class="aws-actions">
 									<button type="button" class="button" data-aws-pick><?php echo $id ? 'Change' : 'Choose logo'; ?></button>
 									<button type="button" class="button-link" data-aws-clear<?php echo $id ? '' : ' hidden'; ?>>Remove</button>
+								</span>
+							</div>
+						</td>
+						<td>
+							<div class="aws-logo" data-aws-logo>
+								<span class="aws-logo-box"><?php echo $wsr ? '<img src="' . esc_url( $wsr ) . '" alt="">' : '<em>None: the colour logo is turned white</em>'; ?></span>
+								<input type="hidden" name="logo[<?php echo esc_attr( $k ); ?>][white]" value="<?php echo $wid ? (int) $wid : ''; ?>">
+								<span class="aws-actions">
+									<button type="button" class="button" data-aws-pick><?php echo $wid ? 'Change' : 'Choose white version'; ?></button>
+									<button type="button" class="button-link" data-aws-clear<?php echo $wid ? '' : ' hidden'; ?>>Remove</button>
 								</span>
 							</div>
 						</td>
@@ -284,7 +296,7 @@ function atfa_aws_admin_logos( $cats, $statuses ) {
 			if(!pick&&!clear) return;
 			e.preventDefault();
 			var row=(pick||clear).closest('[data-aws-logo]'), box=row.querySelector('.aws-logo-box'), id=row.querySelector('input[type=hidden]'), rm=row.querySelector('[data-aws-clear]'), btn=row.querySelector('[data-aws-pick]');
-			if(clear){ id.value=''; box.innerHTML='<em>No logo yet</em>'; rm.hidden=true; btn.textContent='Choose logo'; return; }
+			if(clear){ var wv=/\[white\]$/.test(id.name); id.value=''; box.innerHTML=wv?'<em>None: the colour logo is turned white</em>':'<em>No logo yet</em>'; rm.hidden=true; btn.textContent=wv?'Choose white version':'Choose logo'; return; }
 			if(!window.wp||!wp.media){ alert('The Media Library did not load. Reload the page and try again.'); return; }
 			var f=wp.media({title:'Sponsor logo',button:{text:'Use this logo'},library:{type:'image'},multiple:false});
 			f.on('select',function(){
@@ -319,6 +331,7 @@ add_action( 'admin_post_atfa_aws_save_logos', function () {
 		$new = array(
 			'company' => isset( $row['company'] ) ? atfa_aws_text( $row['company'], 120 ) : '',
 			'id'      => ( $id && wp_attachment_is_image( $id ) ) ? $id : 0,
+			'white'   => ( ! empty( $row['white'] ) && wp_attachment_is_image( absint( $row['white'] ) ) ) ? absint( $row['white'] ) : 0,
 			'url'     => isset( $row['url'] ) ? esc_url_raw( trim( $row['url'] ) ) : '',
 			'public'  => ! empty( $row['public'] ),
 		);

@@ -462,7 +462,8 @@ function atfa_aws_statuses() {
 
 /**
  * Sponsor logos set in wp-admin, one per company (a company with two categories shows the same logo on both):
- * slug of the company name => array( company, id (Media Library attachment), url (their website), public ).
+ * slug of the company name => array( company, id (colour logo), white (white version, optional), url (their website),
+ * public ). The awards pages show the white version, and the colour one on hover.
  */
 function atfa_aws_logos() {
 	$logos = get_option( ATFA_AWS_LOGOS, array() );
@@ -498,9 +499,11 @@ function atfa_aws_live_sponsors() {
 		if ( ! $src ) {
 			continue;
 		}
+		$white       = ! empty( $logos[ $k ]['white'] ) ? wp_get_attachment_image_url( (int) $logos[ $k ]['white'], 'medium_large' ) : '';
 		$out[ $key ] = array(
-			'name' => $s['sponsor'],
-			'img'  => $src,
+			'name'  => $s['sponsor'],
+			'img'   => $src,
+			'white' => $white ? $white : '',
 			'url'  => isset( $logos[ $k ]['url'] ) ? $logos[ $k ]['url'] : '',
 			'live' => true,
 		);

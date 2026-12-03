@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ATFA Flooring Awards 2027
  * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
- * Version: 1.14.0
+ * Version: 1.15.0
  * Author: ATFA
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATFA_AWARDS_VERSION', '1.14.0' );
+define( 'ATFA_AWARDS_VERSION', '1.15.0' );
 define( 'ATFA_AWARDS_FILE', __FILE__ );
 define( 'ATFA_AWARDS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ATFA_AWARDS_URL', plugin_dir_url( __FILE__ ) );
@@ -201,11 +201,45 @@ function atfa_awards_sponsor_tile( $sp ) {
 		return '<div class="sponsor">Sponsor logo</div>';
 	}
 	$src = preg_match( '#^https?://#', $sp['img'] ) ? $sp['img'] : atfa_awards_img( $sp['img'] );
-	$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
-	if ( ! empty( $sp['url'] ) ) {
-		return '<a class="sponsor has-logo" href="' . esc_url( $sp['url'] ) . '" target="_blank" rel="noopener">' . $img . '</a>';
+	$cls = 'sponsor has-logo';
+	if ( ! empty( $sp['live'] ) ) {
+		// Logos set in wp-admin: white on the dark page, their own colours on hover (as the Platinum logos on the
+		// homepage). Without a white version the colour logo is turned white with a filter.
+		$cls .= ' lg';
+		if ( ! empty( $sp['white'] ) ) {
+			$img = '<img class="lg-w" src="' . esc_url( $sp['white'] ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">'
+				. '<img class="lg-c" src="' . esc_url( $src ) . '" alt="" aria-hidden="true" loading="lazy">';
+		} else {
+			$img = '<img class="lg-f" src="' . esc_url( $src ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
+		}
+		$img = atfa_awards_logo_css() . $img;
+	} else {
+		$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $sp['name'] ) . '" loading="lazy">';
 	}
-	return '<div class="sponsor has-logo">' . $img . '</div>';
+	if ( ! empty( $sp['url'] ) ) {
+		return '<a class="' . $cls . '" href="' . esc_url( $sp['url'] ) . '" target="_blank" rel="noopener">' . $img . '</a>';
+	}
+	return '<div class="' . $cls . '" tabindex="0">' . $img . '</div>';
+}
+
+/**
+ * The white-to-colour hover for sponsor logos, printed once on the page with the first logo.
+ */
+function atfa_awards_logo_css() {
+	static $done = false;
+	if ( $done ) {
+		return '';
+	}
+	$done = true;
+	return '<style>'
+		. '.sponsor.has-logo.lg{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}'
+		. '.sponsor.has-logo.lg img{grid-area:1/1;max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;object-fit:contain;transition:opacity .3s ease,filter .3s ease}'
+		. '.sponsor.has-logo.lg .lg-c{opacity:0}'
+		. '.sponsor.has-logo.lg:hover .lg-c,.sponsor.has-logo.lg:focus-visible .lg-c{opacity:1}'
+		. '.sponsor.has-logo.lg:hover .lg-w,.sponsor.has-logo.lg:focus-visible .lg-w{opacity:0}'
+		. '.sponsor.has-logo.lg .lg-f{filter:brightness(0) invert(1)}'
+		. '.sponsor.has-logo.lg:hover .lg-f,.sponsor.has-logo.lg:focus-visible .lg-f{filter:none}'
+		. '</style>';
 }
 
 /**
