@@ -246,7 +246,7 @@ body.atfa-awards-canvas{margin:0;background:#F3F2EE}
 			<div class="wd-kpi-top"><span class="wd-kpi-label">Expo stands</span><span class="wd-tag<?php echo $st['counts']['available'] ? '' : ' is-good'; ?>"><?php echo $st['counts']['available'] ? 'Selling' : 'Sold out'; ?></span></div>
 			<p class="wd-kpi-num"><?php echo (int) $st['counts']['sold']; ?> <small>of <?php echo (int) $st['total']; ?> sold</small></p>
 			<div class="wd-meter" role="img" aria-label="<?php echo esc_attr( $st['counts']['sold'] . ' sold, ' . $st['counts']['hold'] . ' on hold, ' . $st['counts']['available'] . ' for sale' ); ?>"><i class="m-good" style="width:<?php echo esc_attr( $pct( $st['counts']['sold'], $st['total'] ) ); ?>%"></i><i class="m-warn" style="width:<?php echo esc_attr( $pct( $st['counts']['hold'], $st['total'] ) ); ?>%"></i></div>
-			<p class="wd-kpi-desc"><?php echo esc_html( atfa_wd_money( $st['value']['sold'] ) ); ?> sold · <?php echo esc_html( atfa_wd_money( $st['value']['available'] + $st['value']['hold'] ) ); ?> still to sell (inc GST)</p>
+			<p class="wd-kpi-desc"><?php echo esc_html( atfa_wd_money( $st['value']['sold'] ) ); ?> sold · <?php echo esc_html( atfa_wd_money( $st['value']['available'] + $st['value']['hold'] ) ); ?> still to sell</p>
 			<div class="wd-kpi-foot">
 				<span><?php echo (int) $st['counts']['hold']; ?> on hold · <?php echo (int) $st['counts']['available']; ?> for sale</span>
 				<span class="wd-off">Paid or unpaid: not connected yet</span>
@@ -294,7 +294,7 @@ body.atfa-awards-canvas{margin:0;background:#F3F2EE}
 				<div class="wd-kpi-top"><span class="wd-kpi-label">Sponsors</span><span class="wd-tag<?php echo $sp['counts']['available'] ? '' : ' is-good'; ?>"><?php echo $sp['counts']['available'] ? 'Selling' : 'All secured'; ?></span></div>
 				<p class="wd-kpi-num"><?php echo (int) $sp['counts']['taken']; ?> <small>of <?php echo (int) $sp['total']; ?> categories</small></p>
 				<div class="wd-meter" role="img" aria-label="<?php echo esc_attr( $sp['counts']['taken'] . ' secured, ' . $sp['counts']['hold'] . ' on hold, ' . $sp['counts']['available'] . ' open' ); ?>"><i class="m-good" style="width:<?php echo esc_attr( $pct( $sp['counts']['taken'], $sp['total'] ) ); ?>%"></i><i class="m-warn" style="width:<?php echo esc_attr( $pct( $sp['counts']['hold'], $sp['total'] ) ); ?>%"></i></div>
-				<p class="wd-kpi-desc"><?php echo esc_html( atfa_wd_money( $sp['value'] ) . ' inc GST booked · ' . $sp['counts']['hold'] . ' on hold · ' . $sp['counts']['available'] . ' open' ); ?></p>
+				<p class="wd-kpi-desc"><?php echo esc_html( atfa_wd_money( $sp['value'] ) . ' booked · ' . $sp['counts']['hold'] . ' on hold · ' . $sp['counts']['available'] . ' open' ); ?></p>
 				<div class="wd-kpi-foot">
 					<span><?php echo esc_html( 'Logos in: ' . $sp['logos'] . ' of ' . $sp['counts']['taken'] . ' · ' . $plural( count( $sp['open'] ), 'request' ) . ' waiting' ); ?></span>
 					<span class="wd-off">Paid or unpaid: not connected yet</span>
@@ -383,7 +383,7 @@ body.atfa-awards-canvas{margin:0;background:#F3F2EE}
 
 		<div class="wd-card">
 			<h3>Hall 5 floor plan</h3>
-			<p class="wd-lead"><?php echo esc_html( $st['total'] . ' stands' . ( $st['layout'] ? ' · ' . $st['layout'] : '' ) . '. Prices include GST.' ); ?></p>
+			<p class="wd-lead"><?php echo esc_html( $st['total'] . ' stands' . ( $st['layout'] ? ' · ' . $st['layout'] : '' ) . '.' ); ?></p>
 			<div class="wd-sizes">
 				<?php foreach ( $st['sizes'] as $sk => $size ) : ?>
 					<div>
@@ -420,7 +420,7 @@ body.atfa-awards-canvas{margin:0;background:#F3F2EE}
 			<?php if ( ! $taken ) : ?>
 				<p class="wd-empty">No stands are sold or on hold yet.</p>
 			<?php else : ?>
-				<p class="wd-lead"><?php echo esc_html( $st['counts']['sold'] . ' sold for ' . atfa_wd_money( $st['value']['sold'] ) . ', ' . $st['counts']['hold'] . ' on hold worth ' . atfa_wd_money( $st['value']['hold'] ) . ' (inc GST).' ); ?></p>
+				<p class="wd-lead"><?php echo esc_html( $st['counts']['sold'] . ' sold for ' . atfa_wd_money( $st['value']['sold'] ) . ', ' . $st['counts']['hold'] . ' on hold worth ' . atfa_wd_money( $st['value']['hold'] ) . '.' ); ?></p>
 				<div class="wd-tw">
 					<table class="wd-table">
 						<thead><tr><th>Stand</th><th class="wd-hide-s">Size</th><th class="num">Price</th><th>Status</th><th>Exhibitor</th></tr></thead>
@@ -766,7 +766,7 @@ body.atfa-awards-canvas{margin:0;background:#F3F2EE}
 		</div>
 	</section>
 
-	<p class="wd-foot">Staff only. Figures are worked out each time this page loads. Stands come from the stand sheet's Website tab, read at most every two minutes; Refresh reads it straight away.</p>
+	<p class="wd-foot">Staff only. All amounts include GST. Figures are worked out each time this page loads. Stands come from the stand sheet's Website tab, read at most every two minutes; Refresh reads it straight away.</p>
 </div>
 
 <script>

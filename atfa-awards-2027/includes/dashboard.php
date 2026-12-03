@@ -404,7 +404,7 @@ function atfa_wd_sponsors() {
 		'streams'   => $streams,
 		'value'     => $counts['taken'] * $price,
 		'price'     => $price,
-		'price_txt' => atfa_aws_price(),
+		'price_txt' => atfa_wd_money( $price ),
 		'logos'     => $logo_in,
 		'companies' => count( $companies ),
 		'open'      => $open,
@@ -514,7 +514,7 @@ function atfa_wd_heads_up( $st, $aw, $sp, $bk ) {
 	if ( $st['total'] ) {
 		$left    = $st['value']['hold'] + $st['value']['available'];
 		$lines[] = sprintf(
-			'%d of %d Expo stands sold (%s inc GST), %d on hold and %d for sale%s.',
+			'%d of %d Expo stands sold (%s), %d on hold and %d for sale%s.',
 			$st['counts']['sold'], $st['total'], atfa_wd_money( $st['value']['sold'] ), $st['counts']['hold'], $st['counts']['available'],
 			$left ? ': ' . atfa_wd_money( $left ) . ' still to sell' : ''
 		);
@@ -532,7 +532,7 @@ function atfa_wd_heads_up( $st, $aw, $sp, $bk ) {
 		$missing = $sp['counts']['taken'] - $sp['logos'];
 		$lines[] = sprintf(
 			'%d of %d award categories sponsored (%s), %d on hold%s.',
-			$sp['counts']['taken'], $sp['total'], atfa_wd_money( $sp['value'] ) . ' inc GST', $sp['counts']['hold'],
+			$sp['counts']['taken'], $sp['total'], atfa_wd_money( $sp['value'] ), $sp['counts']['hold'],
 			$missing > 0 ? ' and ' . $missing . ' logo' . ( 1 === $missing ? '' : 's' ) . ' still to come' : ''
 		);
 	}
