@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ATFA Flooring Awards 2027
- * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the entry form at /awards/enter/ with the entries under Awards entries, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, and the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together.
- * Version: 1.16.0
+ * Description: The 2027 awards season page at /awards/ (blackout splash with a notify-me form), a staff-only preview of the entries-open page at /awards-preview/, the entry form at /awards/enter/ with the entries under Awards entries, the list of notify-me signups under Awards signups, the ATFA Expo & Conference 2027 page at /expo-2027/ with the live Hall 5 floor plan, the category sponsorship page at /awards/sponsorship/ (Platinum Members first, with access codes, under Awards sponsorship), the Ladies Breakfast 2027 page at /ladies-breakfast-2027/ with its seat reservations under Breakfast RSVPs, the ATFA Flooring Industry Weekend 2027 landing page at /weekend-2027/ that brings the Expo, the breakfast and the awards dinner together, and a staff-only weekend dashboard at /weekend-dashboard/.
+ * Version: 1.17.0
  * Author: ATFA
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ATFA_AWARDS_VERSION', '1.16.0' );
+define( 'ATFA_AWARDS_VERSION', '1.17.0' );
 define( 'ATFA_AWARDS_FILE', __FILE__ );
 define( 'ATFA_AWARDS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ATFA_AWARDS_URL', plugin_dir_url( __FILE__ ) );
@@ -81,6 +81,10 @@ require_once ATFA_AWARDS_DIR . 'includes/entries.php';
 if ( is_admin() ) {
 	require_once ATFA_AWARDS_DIR . 'includes/entries-admin.php';
 }
+
+// The weekend dashboard at /weekend-dashboard/: Expo stands, awards entries, category sponsors, the Ladies Breakfast
+// and the key dates on one page for staff (private, staff and admins only), in the Monday Brief look.
+require_once ATFA_AWARDS_DIR . 'includes/dashboard.php';
 
 /* ---------------------------------------------------------------------------
  * Data shared by the views

@@ -51,6 +51,18 @@ def number_words(n):
     return tens[n // 10 - 2] + ("-" + ones[n % 10] if n % 10 else "")
 
 
+def stand_list_json(geometry):
+    """Every stand with its size label and price, in plan order, for data/expo-stands.json."""
+    sizes = geometry["sizes"]
+    out = {
+        "layout": geometry.get("layout", ""),
+        "sizes": {k: {"label": v["label"], "price": v["price"], "sqm": v["sqm"]} for k, v in sizes.items()
+                  if any(s["size"] == k for s in geometry["stands"])},
+        "stands": [{"id": s["id"], "size": s["size"], "price": s.get("price", sizes[s["size"]]["price"])} for s in geometry["stands"]],
+    }
+    return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
+
+
 def main():
     settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
     version = settings["version"]
@@ -217,6 +229,8 @@ def main():
                    "if ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n" + body)
         (plugin_dir / "includes").mkdir(exist_ok=True)
         (plugin_dir / "includes" / "expo-2027.php").write_text(include, encoding="utf-8")
+        # The stand list (number, size, price) for the staff weekend dashboard, which counts what is sold and its value.
+        (plugin_dir / "data" / "expo-stands.json").write_text(stand_list_json(geometry), encoding="utf-8")
     code = php.split("\n", 1)[1].lstrip("\n") if php.startswith("<?php") else php
     (DIST / "code-snippet.txt").write_text(code, encoding="utf-8")
 

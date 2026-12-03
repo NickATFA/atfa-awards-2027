@@ -25,38 +25,8 @@ function atfa_ae_admin_states() {
 	);
 }
 
-/**
- * Every entry, with its flags worked out against all the others.
- */
-function atfa_ae_all() {
-	static $all = null;
-	if ( null !== $all ) {
-		return $all;
-	}
-	$ids = get_posts( array( 'post_type' => ATFA_AE_CPT, 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'date', 'order' => 'DESC' ) );
-	$all = array();
-	foreach ( $ids as $id ) {
-		$e = atfa_ae_get( $id );
-		if ( $e ) {
-			$all[ $e['id'] ] = $e;
-		}
-	}
-	foreach ( $all as $id => $e ) {
-		$all[ $id ]['flags'] = atfa_ae_flags( $e, $all );
-	}
-	return $all;
-}
-
 function atfa_ae_admin_url( $args = array() ) {
 	return add_query_arg( $args, admin_url( 'admin.php?page=atfa-entries' ) );
-}
-
-function atfa_ae_entry_name( $e ) {
-	$f = $e['fields'];
-	if ( 'excellence' === $e['stream'] ) {
-		return isset( $f['nominee'] ) && '' !== $f['nominee'] ? $f['nominee'] : '(no name yet)';
-	}
-	return isset( $f['title'] ) && '' !== $f['title'] ? $f['title'] : '(no name yet)';
 }
 
 function atfa_ae_admin_css() {
@@ -103,6 +73,9 @@ function atfa_ae_admin_page() {
 	$phase = atfa_ae_phase();
 	$state = 'before' === $phase ? 'Entries open for members ' . atfa_ae_when( 'open' ) : ( 'open' === $phase ? 'Entries are open, closing ' . atfa_ae_when( 'close' ) : 'Entries closed ' . atfa_ae_when( 'close' ) );
 	echo '<h1 class="wp-heading-inline">Awards entries 2027</h1> <a class="page-title-action" href="' . esc_url( atfa_ae_page_url() ) . '">Open the entry form' . ( atfa_ae_is_public() ? '' : ' (private, staff test mode)' ) . '</a>';
+	if ( function_exists( 'atfa_wd_page_id' ) && atfa_wd_page_id() ) {
+		echo ' <a class="page-title-action" href="' . esc_url( atfa_wd_page_url() ) . '">Weekend dashboard</a>';
+	}
 	echo '<p>' . esc_html( $state ) . '.</p>';
 	if ( isset( $_GET['done'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['done'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended

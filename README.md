@@ -140,3 +140,23 @@ The entry form at /awards/enter/ and everything behind it. Every Enter button on
 Rules: any login at a current financial member business can enter (Nick, 4 Dec 2026); the three-per-category limit
 counts across the business, and the staff list flags a business with more than one entry. Staff entries are tests
 (TEST-..., emailed to the staff member only, left out of the counts).
+
+
+## Weekend dashboard (since 1.17.0)
+
+A staff page at /weekend-dashboard/ with the whole weekend on one screen, in the Monday Brief look: Expo stands, awards
+entries, category sponsors and the Principal Partner, the Ladies Breakfast, the key dates, and what isn't connected yet.
+
+- `atfa-awards-2027/includes/dashboard.php` makes the page (private, on the blank canvas template, the first time 1.17.0
+  runs), lets in staff only (`atfa_awards_is_staff()`: Editors, Administrators and the ATFA Staff role; logged out goes to
+  the login screen, other logins to the home page), adds "Weekend dashboard" to the toolbar for staff, and works out the
+  figures: `atfa_wd_stands()`, `atfa_wd_awards()`, `atfa_wd_sponsors()`, `atfa_wd_breakfast()`, `atfa_wd_dates()` and the
+  heads-up sentences (`atfa_wd_heads_up()`).
+- `atfa-awards-2027/views/dashboard.php` is the page: banner, five figure cards, heads-up, then tabs.
+- `atfa-awards-2027/data/expo-stands.json` is every stand on the floor plan with its size and price, written by
+  `expo/build.py` from `geometry.json`. Statuses and exhibitor names come from the stand sheet's Website tab, through
+  the same cached read as the floor plan (`atfa_expo27_get_data()`); Refresh reads the sheet straight away.
+
+Not connected yet, so shown as such: stand payments (the Paid column on the sheet's private Master tab), sponsorship
+payments (EPOXY and Xero), dinner ticket sales (not on sale) and votes and judging (from 12 April). Test entries,
+test RSVPs and test sponsorship requests are left out of every figure.

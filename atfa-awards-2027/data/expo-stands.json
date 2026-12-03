@@ -1,0 +1,317 @@
+{
+ "layout": "Alternative layout with 58 booths (Phil, 20 October 2026)",
+ "sizes": {
+  "3x3": {
+   "label": "3 × 3 m",
+   "price": 1400,
+   "sqm": 9
+  },
+  "3x6": {
+   "label": "3 × 6 m",
+   "price": 2500,
+   "sqm": 18
+  },
+  "6x3": {
+   "label": "6 × 3 m",
+   "price": 2500,
+   "sqm": 18
+  },
+  "6x6": {
+   "label": "6 × 6 m",
+   "price": 4200,
+   "sqm": 36
+  }
+ },
+ "stands": [
+  {
+   "id": "B01",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B02",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B03",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B04",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B05",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B06",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B07",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B08",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B09",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B10",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B11",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B12",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B13",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B14",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B15",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B16",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "S01",
+   "size": "6x6",
+   "price": 4200
+  },
+  {
+   "id": "O01",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O02",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "G01",
+   "size": "3x6",
+   "price": 2500
+  },
+  {
+   "id": "G02",
+   "size": "3x6",
+   "price": 2500
+  },
+  {
+   "id": "G03",
+   "size": "3x6",
+   "price": 2500
+  },
+  {
+   "id": "G04",
+   "size": "3x6",
+   "price": 2500
+  },
+  {
+   "id": "O03",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O04",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "S02",
+   "size": "6x6",
+   "price": 4200
+  },
+  {
+   "id": "O05",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O06",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O07",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O08",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O09",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O10",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "S03",
+   "size": "6x6",
+   "price": 4200
+  },
+  {
+   "id": "O11",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O12",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O13",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O14",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O15",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O16",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "S04",
+   "size": "6x6",
+   "price": 4200
+  },
+  {
+   "id": "O17",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "O18",
+   "size": "6x3",
+   "price": 2500
+  },
+  {
+   "id": "B17",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B18",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B19",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B20",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B21",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B22",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B23",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B24",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B25",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B26",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B27",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B28",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B29",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B30",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B31",
+   "size": "3x3",
+   "price": 1400
+  },
+  {
+   "id": "B32",
+   "size": "3x3",
+   "price": 1400
+  }
+ ]
+}

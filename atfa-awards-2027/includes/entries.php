@@ -1100,6 +1100,39 @@ function atfa_ae_month( $ym ) {
 	return $months[ (int) $m[2] - 1 ] . ' ' . $m[1];
 }
 
+/**
+ * Every entry, with its flags worked out against all the others.
+ */
+function atfa_ae_all() {
+	static $all = null;
+	if ( null !== $all ) {
+		return $all;
+	}
+	$ids = get_posts( array( 'post_type' => ATFA_AE_CPT, 'post_status' => 'private', 'numberposts' => -1, 'fields' => 'ids', 'orderby' => 'date', 'order' => 'DESC' ) );
+	$all = array();
+	foreach ( $ids as $id ) {
+		$e = atfa_ae_get( $id );
+		if ( $e ) {
+			$all[ $e['id'] ] = $e;
+		}
+	}
+	foreach ( $all as $id => $e ) {
+		$all[ $id ]['flags'] = atfa_ae_flags( $e, $all );
+	}
+	return $all;
+}
+
+/**
+ * An entry's project name, or the nominee for an Excellence nomination.
+ */
+function atfa_ae_entry_name( $e ) {
+	$f = $e['fields'];
+	if ( 'excellence' === $e['stream'] ) {
+		return isset( $f['nominee'] ) && '' !== $f['nominee'] ? $f['nominee'] : '(no name yet)';
+	}
+	return isset( $f['title'] ) && '' !== $f['title'] ? $f['title'] : '(no name yet)';
+}
+
 /* ---------------------------------------------------------------------------
  * Entry numbers
  * ------------------------------------------------------------------------ */

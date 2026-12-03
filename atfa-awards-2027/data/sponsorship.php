@@ -23,9 +23,11 @@ return array(
 	'major_note' => 'The major Floor of the Year sponsorship has already been secured by the Major Awards Sponsor and is not available for individual category sponsorship.',
 
 	'dinner'     => array(
-		'date'  => 'Saturday 22 May 2027',
-		'venue' => 'Novotel Sydney Olympic Park',
-		'city'  => 'Sydney',
+		'date'    => 'Saturday 22 May 2027',
+		'venue'   => 'Novotel Sydney Olympic Park',
+		'city'    => 'Sydney',
+		// Dinner tickets that come with each category (the weekend dashboard counts these).
+		'tickets' => 2,
 	),
 
 	// Who requests and questions go to (the request emails go to the address in Settings, Phil by default).
