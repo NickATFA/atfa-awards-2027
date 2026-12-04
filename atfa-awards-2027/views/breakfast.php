@@ -92,7 +92,7 @@ html{background:#0C0B0A !important}body{background:#0C0B0A !important;margin:0 !
 @keyframes bk-rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
 .bk .ld{animation:bk-rise .9s cubic-bezier(.22,.61,.36,1) both}
 .bk .ld.d1{animation-delay:.05s}.bk .ld.d2{animation-delay:.18s}.bk .ld.d3{animation-delay:.3s}.bk .ld.d4{animation-delay:.42s}.bk .ld.d5{animation-delay:.54s}.bk .ld.d6{animation-delay:.66s}
-@supports (animation-timeline: view()){.bk .sr{animation:bk-rise linear both;animation-timeline:view();animation-range:entry 0% entry 32%}}
+/* Sections fade in as they scroll into view. They start visible; the script at the end of the page hides only those still below the screen and shows each one the first time it comes into view, so nothing can be left faded. */.bk .sr.sr-wait{opacity:0;transform:translateY(26px)}.bk .sr.sr-go{transition:opacity .9s cubic-bezier(.22,.61,.36,1),transform .9s cubic-bezier(.22,.61,.36,1)}
 
 /* Header (over the hero on desktop, sticky on phones) */
 .bk-head-bar{position:absolute;left:0;right:0;top:0;z-index:6}
@@ -889,5 +889,31 @@ foreach ( $tiers as $key => $t ) {
       done:function(j){ return [j.test?'Test enquiry':'Enquiry sent', j.test?'Saved as a test':'Thanks, we will be in touch', 'Thanks, <?php echo esc_js( $sp['contact'] ); ?> will be in touch.']; }
     });
   }
+})();
+</script>
+
+<script data-no-optimize="1" data-cfasync="false" nowprocket>
+(function(){
+	var root=document.getElementById('bk-main'); if(!root) return;
+	if(!('IntersectionObserver' in window)) return;
+	if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	var show=function(el){
+		if(!el.classList.contains('sr-wait')) return;
+		el.classList.add('sr-go');
+		requestAnimationFrame(function(){ el.classList.remove('sr-wait'); });
+		setTimeout(function(){ el.classList.remove('sr-go'); },1000);
+	};
+	var io=new IntersectionObserver(function(es){
+		es.forEach(function(e){ if(e.isIntersecting){ show(e.target); io.unobserve(e.target); } });
+	},{rootMargin:'0px 0px -8% 0px'});
+	var vh=window.innerHeight||document.documentElement.clientHeight;
+	root.querySelectorAll('.sr').forEach(function(el){
+		if(el.getBoundingClientRect().top < vh*0.92) return; /* on screen or above it: leave it showing */
+		el.classList.add('sr-wait'); io.observe(el);
+	});
+	/* Never leave anything hidden for printing or a jump to a section. */
+	var all=function(){ root.querySelectorAll('.sr.sr-wait').forEach(function(el){ el.classList.remove('sr-wait'); }); };
+	window.addEventListener('beforeprint',all);
+	window.addEventListener('hashchange',function(){ setTimeout(function(){ root.querySelectorAll('.sr.sr-wait').forEach(function(el){ if(el.getBoundingClientRect().top < vh) show(el); }); },50); });
 })();
 </script>

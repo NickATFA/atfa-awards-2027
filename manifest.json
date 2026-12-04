@@ -1,12 +1,12 @@
 {
   "name": "ATFA Flooring Awards 2027",
   "slug": "atfa-awards-2027",
-  "version": "1.17.2",
+  "version": "1.17.3",
   "requires": "6.0",
   "tested": "6.9",
   "requires_php": "7.4",
   "url": "https://github.com/NickATFA/atfa-awards-2027",
-  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.17.2",
+  "package": "https://raw.githubusercontent.com/NickATFA/atfa-awards-2027/main/dist/atfa-awards-2027.zip?v=1.17.3",
   "last_updated": "2026-12-04",
-  "changelog": "<p><strong>1.17.2</strong> (2026-12-04): Weekend dashboard shows plain amounts ($2,950, not $2,950 inc GST), with one line at the foot of the page saying all amounts include GST.</p>"
+  "changelog": "<p><strong>1.17.3</strong> (2026-12-04): Sections on the awards, sponsorship, Industry Weekend and Ladies Breakfast pages now fade in reliably as you scroll, and can no longer be left looking faded on load.</p>"
 }
