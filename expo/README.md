@@ -2,7 +2,7 @@
 
 Source for the floor plan at https://www.atfa.com.au/expo-2027-hall-5-interactive-floor-plan/
 
-Version 3.6.0, November 2026. Since awards plugin 1.8.0 (19 October 2026) this code ships inside the
+Version 3.7.0, December 2026. Since awards plugin 1.8.0 (19 October 2026) this code ships inside the
 ATFA Flooring Awards 2027 plugin; the repo's README.md says how to release a change.
 
 ## What's where on the website
@@ -53,6 +53,22 @@ is drawn on this plan's own geometry (3.628 pt to the metre), so its shapes come
 A 3 x 6 m Display block sits between O16 and O17, shown as Reserved. It isn't a stand: it isn't for sale,
 isn't in the stand list or the sheet, and can't be selected. Change or remove it in "displays" in
 tools/apply_venue.py. It leaves 1.5 m either side to O16 and O17.
+
+## Online booking through EPOXY (v3.7.0, December 2026)
+
+Stands are booked and paid in EPOXY. On the plan, an available stand's button is **Book stand B07**, which
+goes to https://epoxy.atfa.com.au/expo-2027?stand=B07: the stand is chosen, the exhibitor adds their details,
+then pays by card or asks for an invoice (full price, no deposit). EPOXY holds the stand from that moment.
+
+- The website reads https://epoxy.atfa.com.au/expo-2027/stands.json with the sheet (same 2-minute cache). A
+  stand takes whichever says more, sold over on hold over available, so anything staff set by hand in the sheet
+  (Crosbe's stand, say) stays as they set it. A sale's company comes from the sheet if it has one, otherwise
+  from the EPOXY booking. Holds never show a name.
+- If EPOXY can't be reached, the plan goes back to "Enquire about stand", exactly as before.
+- In EPOXY: bookings are under Sponsor Requests (the "Expo stands" column), approved there like sponsorship.
+  Bookings unpaid after 7 days are emailed to staff each weekday morning; **Release expo stands** gives the
+  stand back.
+- Switch online booking off: empty `booking_feed` in settings.json, build and release.
 
 ## Where the stand data comes from
 

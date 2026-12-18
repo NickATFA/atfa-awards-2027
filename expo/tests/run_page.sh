@@ -66,4 +66,5 @@ for name, ok in checks:
 assert not bad, bad
 PY
 python3 tests/e2e_page.py
+python3 tests/e2e_booking.py
 python3 tests/e2e_monkey.py "${MONKEY_STEPS:-60}"

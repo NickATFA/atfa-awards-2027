@@ -92,6 +92,11 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			// Staff only: the sheet staff edit (Master tab). Shown as a button in the staff bar.
 			// Leave empty to hide the button.
 			'sheet_url'     => '__SHEET_URL__',
+			// Online booking in EPOXY. The floor plan's "Book this stand" goes to booking_url
+			// with ?stand=B07, and stand status comes from booking_feed as well as the sheet.
+			// Leave booking_feed empty to go back to enquiries only.
+			'booking_url'   => '__BOOKING_URL__',
+			'booking_feed'  => '__BOOKING_FEED__',
 			// How long (seconds) to keep a copy of the sheet before asking Google again.
 			'cache_seconds' => 120,
 			'currency'      => 'AUD',
@@ -213,26 +218,52 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			}
 		}
 
-		$rows = atfa_expo27_fetch_rows( $settings['csv_url'] );
+		$rows   = atfa_expo27_fetch_rows( $settings['csv_url'] );
+		$booked = atfa_expo27_fetch_bookings( $settings['booking_feed'] );
+
 		if ( is_array( $rows ) ) {
-			$data = array(
+			// The last good copy keeps the sheet alone, so a later EPOXY outage never
+			// leaves an EPOXY hold or sale looking like the sheet's own.
+			update_option( $last_key, array(
 				'ok'      => true,
 				'source'  => 'live',
 				'updated' => gmdate( 'c' ),
 				'stands'  => $rows,
+			), false );
+			$data = array(
+				'ok'      => true,
+				'source'  => 'live',
+				'updated' => gmdate( 'c' ),
+				'stands'  => atfa_expo27_merge_bookings( $rows, $booked ),
+				'booking' => is_array( $booked ),
 			);
 			set_transient( $cache_key, $data, max( 30, (int) $settings['cache_seconds'] ) );
-			update_option( $last_key, $data, false );
 			atfa_expo27_write_static( $data );
 			return $data;
 		}
 
 		$last = get_option( $last_key );
 		if ( is_array( $last ) && ! empty( $last['stands'] ) ) {
-			$last['source'] = 'stale';
+			$last['source']  = 'stale';
+			$last['stands']  = atfa_expo27_merge_bookings( $last['stands'], $booked );
+			$last['booking'] = is_array( $booked );
 			set_transient( $cache_key, $last, 60 );
 			atfa_expo27_write_static( $last );
 			return $last;
+		}
+
+		if ( is_array( $booked ) && $booked ) {
+			// No sheet at all, but EPOXY knows what's booked
+			$data = array(
+				'ok'      => true,
+				'source'  => 'stale',
+				'updated' => gmdate( 'c' ),
+				'stands'  => atfa_expo27_merge_bookings( array(), $booked ),
+				'booking' => true,
+			);
+			set_transient( $cache_key, $data, 60 );
+			atfa_expo27_write_static( $data );
+			return $data;
 		}
 
 		$none = array(
@@ -325,6 +356,75 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			return new WP_Error( 'atfa_expo27', 'No stand rows found.' );
 		}
 		return $rows;
+	}
+
+	/**
+	 * Stand bookings from EPOXY: array( 'B07' => array( 'status' => 'hold'|'sold', 'name' => ... ) )
+	 * for every stand EPOXY holds or has sold, or null if EPOXY can't be reached (or booking
+	 * is switched off), in which case the plan goes back to enquiries.
+	 */
+	function atfa_expo27_fetch_bookings( $url ) {
+		if ( empty( $url ) ) {
+			return null;
+		}
+		$response = wp_remote_get( $url, array( 'timeout' => 6, 'redirection' => 2 ) );
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return null;
+		}
+		$json = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $json ) || ! isset( $json['stands'] ) || ! is_array( $json['stands'] ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $json['stands'] as $code => $stand ) {
+			$id = atfa_expo27_stand_id( $code );
+			if ( '' === $id || ! is_array( $stand ) ) {
+				continue;
+			}
+			$status = isset( $stand['status'] ) ? (string) $stand['status'] : '';
+			if ( 'sold' === $status ) {
+				$out[ $id ] = array(
+					'status' => 'sold',
+					'name'   => atfa_expo27_text( isset( $stand['company'] ) ? $stand['company'] : '', 120, false ),
+				);
+			} elseif ( 'on_hold' === $status ) {
+				$out[ $id ] = array( 'status' => 'hold' );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The sheet and EPOXY together: a stand takes whichever says more (sold over on hold
+	 * over available), so a stand staff mark by hand in the sheet stays as they set it. A
+	 * sale's company, website and bio come from the sheet when it has them, otherwise
+	 * the company booked in EPOXY.
+	 */
+	function atfa_expo27_merge_bookings( $rows, $booked ) {
+		if ( ! is_array( $booked ) || ! $booked ) {
+			return $rows;
+		}
+		$rank = array( 'available' => 0, 'hold' => 1, 'sold' => 2 );
+		$key  = function ( $id ) {
+			return preg_replace( '/^([A-Z]*)0*(\d)/', '$1$2', $id );
+		};
+		$byKey = array();
+		foreach ( $rows as $row ) {
+			$byKey[ $key( $row['id'] ) ] = $row;
+		}
+		foreach ( $booked as $id => $b ) {
+			$k   = $key( $id );
+			$row = isset( $byKey[ $k ] ) ? $byKey[ $k ] : array( 'id' => $id, 'status' => 'available' );
+			$was = isset( $rank[ $row['status'] ] ) ? $rank[ $row['status'] ] : 0;
+			if ( $rank[ $b['status'] ] > $was ) {
+				$row['status'] = $b['status'];
+			}
+			if ( 'sold' === $row['status'] && empty( $row['name'] ) && ! empty( $b['name'] ) ) {
+				$row['name'] = $b['name'];
+			}
+			$byKey[ $k ] = $row;
+		}
+		return array_values( $byKey );
 	}
 
 	/**
@@ -496,6 +596,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			'enquiryEmail' => $settings['enquiry_email'],
 			'enquiryName'  => $settings['enquiry_name'],
 			'enquiryUrl'   => $settings['enquiry_url'],
+			'bookingUrl'   => empty( $settings['booking_feed'] ) ? '' : $settings['booking_url'],
 			'pdfUrl'       => $settings['pdf_url'],
 			'currency'     => $settings['currency'],
 			'priceNote'    => $settings['price_note'],
@@ -944,6 +1045,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			'enquiryEmail' => $settings['enquiry_email'],
 			'enquiryName'  => $settings['enquiry_name'],
 			'enquiryUrl'   => $settings['enquiry_url'],
+			'bookingUrl'   => empty( $settings['booking_feed'] ) ? '' : $settings['booking_url'],
 			'pdfUrl'       => $settings['pdf_url'],
 			'currency'     => $settings['currency'],
 			'priceNote'    => $settings['price_note'],

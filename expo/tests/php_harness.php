@@ -60,6 +60,14 @@ function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d
 function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
 function is_wp_error( $x ) { return $x instanceof WP_Error; }
 function wp_remote_get( $url, $args ) {
+	// The EPOXY booking feed: its own counter, and a fixture from EPOXY_FIXTURE
+	// (unset = EPOXY can't be reached), so the sheet checks are unchanged
+	if ( false !== strpos( $url, 'epoxy.atfa.com.au' ) ) {
+		$GLOBALS['__epoxy_calls'] = ( $GLOBALS['__epoxy_calls'] ?? 0 ) + 1;
+		$e = getenv( 'EPOXY_FIXTURE' );
+		if ( ! $e ) { return new WP_Error( 'http', 'timeout' ); }
+		return array( 'code' => 200, 'body' => file_get_contents( $e ) );
+	}
 	$GLOBALS['__http_calls']++;
 	$f = $GLOBALS['__fixture'];
 	if ( 'FAIL' === $f ) { return new WP_Error( 'http', 'timeout' ); }

@@ -28,6 +28,7 @@
   var GEO = __GEOMETRY__;
   var CFG = readJSON('atfa-expo27-config') || {};
   var SNAP = readJSON('atfa-expo27-snapshot');
+  var BOOKING = !!(SNAP && SNAP.booking);
 
   var SIZES = GEO.sizes;
   var LOOK = {
@@ -718,6 +719,19 @@
     return mailtoHref(s);
   }
 
+  // Online booking in EPOXY: only when the data came through the website (which checked
+  // EPOXY could be reached) and the stand is free. Otherwise the stand gets an enquiry.
+  function canBook(s) {
+    return !!(BOOKING && CFG.bookingUrl && s && s.status === 'available');
+  }
+
+  function actionHref(s) {
+    if (canBook(s)) {
+      return CFG.bookingUrl + (CFG.bookingUrl.indexOf('?') > -1 ? '&' : '?') + 'stand=' + encodeURIComponent(s.id);
+    }
+    return enquiryHref(s);
+  }
+
   function badgeText(s) {
     return { available: 'Available', hold: 'On hold', sold: 'Exhibitor', loading: 'Checking', unknown: 'Not confirmed' }[s.status];
   }
@@ -751,7 +765,7 @@
           text: 'We couldn’t confirm live availability just now. Send an enquiry and we’ll check this stand for you.'
         }));
       }
-      foot.appendChild(el('a', { className: 'afpx-btn', href: enquiryHref(s), text: 'Enquire about stand ' + s.id }));
+      foot.appendChild(el('a', { className: 'afpx-btn', href: actionHref(s), text: (canBook(s) ? 'Book stand ' : 'Enquire about stand ') + s.id }));
       if (CFG.enquiryEmail) {
         foot.appendChild(el('p', { className: 'afpx-alt' }, ['Or email ', el('a', { href: mailtoHref(s), text: CFG.enquiryEmail })]));
       }
@@ -1358,6 +1372,7 @@
   function load(first) {
     var hadData = !first && lastUpdated !== null, liveDone = false;
     if (first && SNAP && usable(SNAP.stands)) {
+      BOOKING = !!SNAP.booking;
       applyRows(SNAP.stands);
       lastUpdated = SNAP.updated || null;
       hadData = true;
@@ -1375,7 +1390,9 @@
         .then(function (data) {
           if (liveDone || !data || !usable(data.stands)) { return; }
           if (hadData && !newer(data.updated, lastUpdated)) { return; }
-          applyRows(data.stands);
+          BOOKING = !!data.booking;
+          BOOKING = !!data.booking;
+        applyRows(data.stands);
           lastUpdated = data.updated || lastUpdated;
           hadData = true;
         })
@@ -1387,6 +1404,7 @@
       .then(function (data) {
         if (!data || !usable(data.stands)) { throw new Error('No stand data'); }
         liveDone = true;
+        BOOKING = !!data.booking;
         applyRows(data.stands);
         lastUpdated = data.updated || lastUpdated;
         hadData = true;
@@ -1399,6 +1417,7 @@
           .then(function (text) {
             var rows = rowsFromCSV(text);
             if (!usable(rows)) { throw new Error('No stand rows'); }
+            BOOKING = false;
             applyRows(rows);
             lastUpdated = new Date().toISOString();
             setNotice('');

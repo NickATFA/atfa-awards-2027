@@ -1,0 +1,6 @@
+{"updated_at":"2026-12-18T00:00:00+00:00","book_url":"https://epoxy.atfa.com.au/expo-2027","stands":{
+"B01":{"status":"on_hold","size":"3 × 3 m","price":1400},
+"B02":{"status":"sold","company":"Epoxy Paid <b>Co</b>","size":"3 × 3 m","price":1400},
+"B03":{"status":"available","size":"3 × 3 m","price":1400},
+"S01":{"status":"sold","company":"Should Not Override","size":"6 × 6 m","price":4200},
+"O05":{"status":"on_hold","size":"6 × 3 m","price":2500}}}

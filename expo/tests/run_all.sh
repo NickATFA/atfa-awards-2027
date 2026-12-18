@@ -68,4 +68,26 @@ bad=[c for c in checks if not c[1]]
 for c in checks: print(("PASS " if c[1] else "FAIL ")+c[0]+("  -- "+str(c[2]) if len(c)>2 and not c[1] else ""))
 assert not bad, bad
 PY
+# Online booking: EPOXY's holds and sales on top of the sheet
+EPOXY_FIXTURE=tests/fixtures/epoxy-stands.json php tests/php_harness.php tests/fixtures/real.csv tests/out > tests/out/booking-result.json
+cp tests/out/shortcode.html tests/out/shortcode-booking.html
+python3 - <<'PY'
+import json
+b=json.load(open('tests/out/booking-result.json'))['rest']; n=json.load(open('tests/out/real-result.json'))['rest']
+B={s['id']:s for s in b['stands']}; N={s['id']:s for s in n['stands']}
+html=open('tests/out/shortcode-booking.html').read()
+checks=[
+ ("booking: EPOXY reachable -> booking on", b.get('booking') is True),
+ ("booking: EPOXY down -> enquiries only", n.get('booking') is False),
+ ("booking: an EPOXY hold shows on hold", B['B01']['status']=='hold' and 'name' not in B['B01']),
+ ("booking: an EPOXY sale shows sold with the booked company", B['B02']['status']=='sold' and B['B02']['name'].startswith('Epoxy Paid')),
+ ("booking: a stand the sheet sells keeps the sheet's name and bio", B['S01']['name']=='Bona Australia' and B['S01']['bio']),
+ ("booking: a hold in the sheet stays without EPOXY", N['B02']['status']=='hold'),
+ ("booking: free in both stays free", B['B03']['status']=='available'),
+ ("booking: the page gets the booking link", 'https://epoxy.atfa.com.au/expo-2027' in html),
+]
+bad=[c for c in checks if not c[1]]
+for c in checks: print(('PASS ' if c[1] else 'FAIL ')+c[0])
+assert not bad, bad
+PY
 python3 tests/e2e.py

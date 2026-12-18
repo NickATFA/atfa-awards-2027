@@ -193,6 +193,8 @@ def main():
         "__BUILD_DATE__": today,
         "__CSV_URL__": php_single(settings["csv_url"]),
         "__ENQUIRY_URL__": php_single(settings.get("enquiry_url", "")),
+        "__BOOKING_URL__": php_single(settings.get("booking_url", "")),
+        "__BOOKING_FEED__": php_single(settings.get("booking_feed", "")),
         "__PDF_URL__": php_single(settings.get("pdf_url", "")),
         "__SHEET_URL__": php_single(settings.get("sheet_url", "")),
         "__PAGE_SLUG__": php_single(settings.get("page_slug", "expo-2027")),

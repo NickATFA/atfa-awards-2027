@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * ATFA Expo & Conference 2027: Hall 5 interactive floor plan
  * ---------------------------------------------------------------------------
- * Version 3.6.1 · 4 December 2026 · Prepared for ATFA (Nick Warren)
+ * Version 3.7.0 · 18 December 2026 · Prepared for ATFA (Nick Warren)
  *
  * WHAT THIS ADDS
  *   [atfa_expo27_page]               The ATFA Expo 2027 page at /expo-2027/: the dark awards-style
@@ -97,6 +97,11 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			// Staff only: the sheet staff edit (Master tab). Shown as a button in the staff bar.
 			// Leave empty to hide the button.
 			'sheet_url'     => 'https://docs.google.com/spreadsheets/d/1cYp8wew5Qvfds0_IjBaXA8mb6kuOHh4TmVZqsfbXWsI/edit#gid=885922016',
+			// Online booking in EPOXY. The floor plan's "Book this stand" goes to booking_url
+			// with ?stand=B07, and stand status comes from booking_feed as well as the sheet.
+			// Leave booking_feed empty to go back to enquiries only.
+			'booking_url'   => 'https://epoxy.atfa.com.au/expo-2027',
+			'booking_feed'  => 'https://epoxy.atfa.com.au/expo-2027/stands.json',
 			// How long (seconds) to keep a copy of the sheet before asking Google again.
 			'cache_seconds' => 120,
 			'currency'      => 'AUD',
@@ -218,26 +223,52 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			}
 		}
 
-		$rows = atfa_expo27_fetch_rows( $settings['csv_url'] );
+		$rows   = atfa_expo27_fetch_rows( $settings['csv_url'] );
+		$booked = atfa_expo27_fetch_bookings( $settings['booking_feed'] );
+
 		if ( is_array( $rows ) ) {
-			$data = array(
+			// The last good copy keeps the sheet alone, so a later EPOXY outage never
+			// leaves an EPOXY hold or sale looking like the sheet's own.
+			update_option( $last_key, array(
 				'ok'      => true,
 				'source'  => 'live',
 				'updated' => gmdate( 'c' ),
 				'stands'  => $rows,
+			), false );
+			$data = array(
+				'ok'      => true,
+				'source'  => 'live',
+				'updated' => gmdate( 'c' ),
+				'stands'  => atfa_expo27_merge_bookings( $rows, $booked ),
+				'booking' => is_array( $booked ),
 			);
 			set_transient( $cache_key, $data, max( 30, (int) $settings['cache_seconds'] ) );
-			update_option( $last_key, $data, false );
 			atfa_expo27_write_static( $data );
 			return $data;
 		}
 
 		$last = get_option( $last_key );
 		if ( is_array( $last ) && ! empty( $last['stands'] ) ) {
-			$last['source'] = 'stale';
+			$last['source']  = 'stale';
+			$last['stands']  = atfa_expo27_merge_bookings( $last['stands'], $booked );
+			$last['booking'] = is_array( $booked );
 			set_transient( $cache_key, $last, 60 );
 			atfa_expo27_write_static( $last );
 			return $last;
+		}
+
+		if ( is_array( $booked ) && $booked ) {
+			// No sheet at all, but EPOXY knows what's booked
+			$data = array(
+				'ok'      => true,
+				'source'  => 'stale',
+				'updated' => gmdate( 'c' ),
+				'stands'  => atfa_expo27_merge_bookings( array(), $booked ),
+				'booking' => true,
+			);
+			set_transient( $cache_key, $data, 60 );
+			atfa_expo27_write_static( $data );
+			return $data;
 		}
 
 		$none = array(
@@ -330,6 +361,75 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			return new WP_Error( 'atfa_expo27', 'No stand rows found.' );
 		}
 		return $rows;
+	}
+
+	/**
+	 * Stand bookings from EPOXY: array( 'B07' => array( 'status' => 'hold'|'sold', 'name' => ... ) )
+	 * for every stand EPOXY holds or has sold, or null if EPOXY can't be reached (or booking
+	 * is switched off), in which case the plan goes back to enquiries.
+	 */
+	function atfa_expo27_fetch_bookings( $url ) {
+		if ( empty( $url ) ) {
+			return null;
+		}
+		$response = wp_remote_get( $url, array( 'timeout' => 6, 'redirection' => 2 ) );
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return null;
+		}
+		$json = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $json ) || ! isset( $json['stands'] ) || ! is_array( $json['stands'] ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( $json['stands'] as $code => $stand ) {
+			$id = atfa_expo27_stand_id( $code );
+			if ( '' === $id || ! is_array( $stand ) ) {
+				continue;
+			}
+			$status = isset( $stand['status'] ) ? (string) $stand['status'] : '';
+			if ( 'sold' === $status ) {
+				$out[ $id ] = array(
+					'status' => 'sold',
+					'name'   => atfa_expo27_text( isset( $stand['company'] ) ? $stand['company'] : '', 120, false ),
+				);
+			} elseif ( 'on_hold' === $status ) {
+				$out[ $id ] = array( 'status' => 'hold' );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The sheet and EPOXY together: a stand takes whichever says more (sold over on hold
+	 * over available), so a stand staff mark by hand in the sheet stays as they set it. A
+	 * sale's company, website and bio come from the sheet when it has them, otherwise
+	 * the company booked in EPOXY.
+	 */
+	function atfa_expo27_merge_bookings( $rows, $booked ) {
+		if ( ! is_array( $booked ) || ! $booked ) {
+			return $rows;
+		}
+		$rank = array( 'available' => 0, 'hold' => 1, 'sold' => 2 );
+		$key  = function ( $id ) {
+			return preg_replace( '/^([A-Z]*)0*(\d)/', '$1$2', $id );
+		};
+		$byKey = array();
+		foreach ( $rows as $row ) {
+			$byKey[ $key( $row['id'] ) ] = $row;
+		}
+		foreach ( $booked as $id => $b ) {
+			$k   = $key( $id );
+			$row = isset( $byKey[ $k ] ) ? $byKey[ $k ] : array( 'id' => $id, 'status' => 'available' );
+			$was = isset( $rank[ $row['status'] ] ) ? $rank[ $row['status'] ] : 0;
+			if ( $rank[ $b['status'] ] > $was ) {
+				$row['status'] = $b['status'];
+			}
+			if ( 'sold' === $row['status'] && empty( $row['name'] ) && ! empty( $b['name'] ) ) {
+				$row['name'] = $b['name'];
+			}
+			$byKey[ $k ] = $row;
+		}
+		return array_values( $byKey );
 	}
 
 	/**
@@ -484,7 +584,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 		}
 		$done     = true;
 		$settings = atfa_expo27_settings();
-		$version  = '3.6.1';
+		$version  = '3.7.0';
 
 		// Staff: "Refresh from the sheet" in the staff bar (the page with ?refresh=1 on the end)
 		// pulls the latest from the sheet straight away, skipping the 2-minute cache.
@@ -501,6 +601,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			'enquiryEmail' => $settings['enquiry_email'],
 			'enquiryName'  => $settings['enquiry_name'],
 			'enquiryUrl'   => $settings['enquiry_url'],
+			'bookingUrl'   => empty( $settings['booking_feed'] ) ? '' : $settings['booking_url'],
 			'pdfUrl'       => $settings['pdf_url'],
 			'currency'     => $settings['currency'],
 			'priceNote'    => $settings['price_note'],
@@ -932,7 +1033,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 		}
 		$done     = true;
 		$settings = atfa_expo27_settings();
-		$version  = '3.6.1';
+		$version  = '3.7.0';
 		$photos   = atfa_expo27_page_photos();
 
 		// Staff: "Refresh from the sheet" reads the sheet straight away, skipping the cache.
@@ -949,6 +1050,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 			'enquiryEmail' => $settings['enquiry_email'],
 			'enquiryName'  => $settings['enquiry_name'],
 			'enquiryUrl'   => $settings['enquiry_url'],
+			'bookingUrl'   => empty( $settings['booking_feed'] ) ? '' : $settings['booking_url'],
 			'pdfUrl'       => $settings['pdf_url'],
 			'currency'     => $settings['currency'],
 			'priceNote'    => $settings['price_note'],
@@ -1078,7 +1180,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
           <a class="btn btn-primary" href="#floor-plan" data-plan="open">Pick your stand</a>
           <a class="btn btn-ghost" href="#weekend">The weekend</a>
         </div>
-        <p class="xp-note ld d6">Stands from $1,400 inc GST. Live availability on the floor plan below, and your enquiry goes straight to the ATFA team.</p>
+        <p class="xp-note ld d6">Stands from $1,400 inc GST. Live availability on the floor plan below. Pick a stand and book it online.</p>
       </div>
     </div>
   </div>
@@ -1101,7 +1203,7 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
 <section class="wrap sec" id="floor-plan" style="margin-top:96px" aria-labelledby="xp-plan-h">
   <div class="sec-head">
     <h2 class="disp" id="xp-plan-h" style="font-size:72px;max-width:12ch">Pick your stand</h2>
-    <p>Fifty-eight stands in Hall 5, drawn to scale. Select any stand for its size, price and open sides, then send an enquiry with the stand number already filled in.</p>
+    <p>Fifty-eight stands in Hall 5, drawn to scale. Select any stand for its size, price and open sides, then book it online with the stand already chosen.</p>
   </div>
   {{STAFF}}
   <div class="card xp-plan">
@@ -1241,9 +1343,9 @@ if ( ! function_exists( 'atfa_expo27_settings' ) ) {
   <h2 class="disp" id="xp-steps-h" style="font-size:72px;margin:0 0 28px">How booking works</h2>
   <ol class="xp-steps">
     <li><span class="disp n">1</span><div><span class="disp t">Pick a stand</span><p>Select any stand on the plan for its size, price and how many sides are open to the aisle.</p></div></li>
-    <li><span class="disp n">2</span><div><span class="disp t">Send an enquiry</span><p>The enquiry form fills in the stand number for you and goes straight to {{ENQUIRY_NAME}} at ATFA.</p></div></li>
-    <li><span class="disp n">3</span><div><span class="disp t">We hold it for you</span><p>While the booking is finalised the stand shows as on hold, with no name on it.</p></div></li>
-    <li><span class="disp n">4</span><div><span class="disp t">Your name on the plan</span><p>Once it is sold, your business name, website and a short bio appear when people select your stand.</p></div></li>
+    <li><span class="disp n">2</span><div><span class="disp t">Book it online</span><p>Add your business details, then pay by card or ask for an invoice. Stands are paid in full. Questions go to {{ENQUIRY_NAME}} at ATFA.</p></div></li>
+    <li><span class="disp n">3</span><div><span class="disp t">We hold it for you</span><p>From the moment you book, the stand shows as on hold with no name on it. A stand still unpaid after 7 days may be released.</p></div></li>
+    <li><span class="disp n">4</span><div><span class="disp t">Your name on the plan</span><p>Once it is paid, your business name appears when people select your stand, with your website and a short bio if you send them to us.</p></div></li>
   </ol>
 </section>
 
@@ -1301,7 +1403,7 @@ ATFA_EXPO27_PAGE_HTML;
 
 	function atfa_expo27_page_css() {
 		return <<<'ATFA_EXPO27_PAGE_CSS'
-/* ATFA Expo 2027 page (v3.6.1). Same family as the awards page: black, Barlow Condensed and
+/* ATFA Expo 2027 page (v3.7.0). Same family as the awards page: black, Barlow Condensed and
    Montserrat, the orange, and warm charcoal bands for the chapters. Everything is scoped to .xp. */
 html{background:#0C0B0A !important}body{background:#0C0B0A !important;margin:0 !important;padding:0 !important}
 .xp{position:relative;min-height:100vh;box-sizing:border-box;background:#0C0B0A;color:#F4EFE7;font-family:'Montserrat',system-ui,sans-serif;font-size:16px;-webkit-font-smoothing:antialiased;line-height:1.4;overflow-x:clip;text-align:left}
@@ -1865,7 +1967,7 @@ ATFA_EXPO27_PAGE_CSS;
 		return <<<'ATFA_EXPO27_PAGE_JS'
 /*!
  * ATFA Expo & Conference 2027 page: Hall 5 floor plan (dark), live stand data and the
- * full-screen plan for phones. Version 3.6.1
+ * full-screen plan for phones. Version 3.7.0
  *
  * How it works
  *   1. Draws Hall 5 from the geometry below, in the dark awards style.
@@ -1893,6 +1995,7 @@ ATFA_EXPO27_PAGE_CSS;
   var GEO = {"hall":{"w":58,"d":54,"area":4136,"floor":2729},"sizes":{"3x3":{"w":3,"d":3,"sqm":9,"price":1400,"rate":155.56,"disc":0,"label":"3 × 3 m","fill":"#DCEAF7","line":"#2E6DA4"},"3x6":{"w":3,"d":6,"sqm":18,"price":2500,"rate":138.89,"disc":0.1,"label":"3 × 6 m","fill":"#CFE6D6","line":"#2E7D4F"},"6x3":{"w":6,"d":3,"sqm":18,"price":2500,"rate":138.89,"disc":0.1,"label":"6 × 3 m","fill":"#FBE4C9","line":"#C2761A"},"6x6":{"w":6,"d":6,"sqm":36,"price":4200,"rate":116.67,"disc":0.25,"label":"6 × 6 m","fill":"#E4DAF1","line":"#67509B"}},"stands":[{"id":"B01","size":"3x3","x":28.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B02","size":"3x3","x":31.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B03","size":"3x3","x":34.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B04","size":"3x3","x":37.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B05","size":"3x3","x":28.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B06","size":"3x3","x":31.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B07","size":"3x3","x":34.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B08","size":"3x3","x":37.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B09","size":"3x3","x":43.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B10","size":"3x3","x":46.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B11","size":"3x3","x":49.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B12","size":"3x3","x":52.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B13","size":"3x3","x":43.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B14","size":"3x3","x":46.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B15","size":"3x3","x":49.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B16","size":"3x3","x":52.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"S01","size":"6x6","x":15.0,"y":15.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O01","size":"6x3","x":21.0,"y":15.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O02","size":"6x3","x":21.0,"y":18.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"G01","size":"3x6","x":30.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G02","size":"3x6","x":33.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G03","size":"3x6","x":36.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G04","size":"3x6","x":39.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"O03","size":"6x3","x":45.0,"y":15.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O04","size":"6x3","x":45.0,"y":18.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S02","size":"6x6","x":12.0,"y":24.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O05","size":"6x3","x":18.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O06","size":"6x3","x":18.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O07","size":"6x3","x":27.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O08","size":"6x3","x":33.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O09","size":"6x3","x":27.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O10","size":"6x3","x":33.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S03","size":"6x6","x":42.0,"y":24.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O11","size":"6x3","x":48.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O12","size":"6x3","x":48.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O13","size":"6x3","x":9.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O14","size":"6x3","x":15.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O15","size":"6x3","x":9.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O16","size":"6x3","x":15.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S04","size":"6x6","x":33.0,"y":33.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O17","size":"6x3","x":27.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O18","size":"6x3","x":27.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"B17","size":"3x3","x":6.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B18","size":"3x3","x":9.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B19","size":"3x3","x":12.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B20","size":"3x3","x":15.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B21","size":"3x3","x":6.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B22","size":"3x3","x":9.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B23","size":"3x3","x":12.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B24","size":"3x3","x":15.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B25","size":"3x3","x":21.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B26","size":"3x3","x":24.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B27","size":"3x3","x":27.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B28","size":"3x3","x":30.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B29","size":"3x3","x":21.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B30","size":"3x3","x":24.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B31","size":"3x3","x":27.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B32","size":"3x3","x":30.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400}],"paths":{"outer":"M 42.00 0.00 L 58.00 0.00 L 58.00 52.40 L 48.50 52.40 L 48.50 54.00 L 0.00 54.00 L 0.00 43.00 L -17.00 43.00 L -16.96 40.86 L -16.85 38.72 L -16.66 36.59 L -16.40 34.46 L -16.06 32.35 L -15.65 30.25 L -15.17 28.16 L -14.61 26.10 L -13.98 24.05 L -13.28 22.03 L -12.51 20.04 L -11.67 18.08 L -10.76 16.14 L -9.78 14.25 L -8.74 12.38 L -7.63 10.56 L -6.46 8.78 L -5.23 7.04 L -3.94 5.35 L -2.59 3.71 L -1.18 2.11 L 0.28 0.57 L 1.80 -0.91 L 3.36 -2.34 L 4.98 -3.72 L 6.64 -5.03 L 8.35 -6.29 L 10.10 -7.48 L 11.89 -8.60 L 13.72 -9.66 L 15.59 -10.65 L 17.49 -11.58 L 19.42 -12.43 L 21.38 -13.22 L 23.37 -13.93 L 25.38 -14.57 L 27.41 -15.14 L 29.46 -15.63 L 31.52 -16.05 L 33.60 -16.39 L 35.69 -16.66 L 37.79 -16.85 L 39.89 -16.96 L 42.00 -17.00 Z","hall":"M 42.00 0.00 L 58.00 0.00 L 58.00 52.40 L 48.50 52.40 L 48.50 54.00 L 0.00 54.00 L 0.00 43.00 L 0.00 43.00 L 0.03 41.47 L 0.11 39.93 L 0.24 38.40 L 0.43 36.88 L 0.67 35.37 L 0.96 33.86 L 1.30 32.37 L 1.70 30.89 L 2.15 29.42 L 2.65 27.97 L 3.20 26.54 L 3.80 25.14 L 4.44 23.75 L 5.14 22.39 L 5.88 21.06 L 6.67 19.75 L 7.50 18.48 L 8.38 17.23 L 9.30 16.02 L 10.26 14.84 L 11.26 13.70 L 12.30 12.59 L 13.38 11.53 L 14.50 10.50 L 15.65 9.52 L 16.83 8.58 L 18.05 7.68 L 19.29 6.83 L 20.57 6.02 L 21.87 5.26 L 23.20 4.55 L 24.55 3.89 L 25.93 3.27 L 27.32 2.71 L 28.74 2.20 L 30.17 1.74 L 31.61 1.34 L 33.07 0.98 L 34.54 0.68 L 36.02 0.44 L 37.51 0.25 L 39.00 0.11 L 40.50 0.03 L 42.00 0.00 Z","lane":"M 42.00 3.00 L 31.42 4.50 L 27.18 6.00 L 24.03 7.50 L 21.46 9.00 L 19.26 10.50 L 17.35 12.00 L 15.66 13.50 L 14.15 15.00 L 12.79 16.50 L 11.56 18.00 L 10.44 19.50 L 9.43 21.00 L 8.51 22.50 L 7.68 24.00 L 6.93 25.50 L 6.26 27.00 L 5.65 28.50 L 5.12 30.00 L 4.65 31.50 L 4.24 33.00 L 3.89 34.50 L 3.60 36.00 L 3.37 37.50 L 3.20 39.00 L 3.08 40.50 L 3.01 42.00 L 3.00 51.00 L 48.50 51.00 L 48.50 49.40 L 55.00 49.40 L 55.00 3.00 Z","demo":"M 37.00 49.40 L 55.00 49.40 L 55.00 31.40 Z","arc":"M 0.00 43.00 L 0.03 41.47 L 0.11 39.93 L 0.24 38.40 L 0.43 36.88 L 0.67 35.37 L 0.96 33.86 L 1.30 32.37 L 1.70 30.89 L 2.15 29.42 L 2.65 27.97 L 3.20 26.54 L 3.80 25.14 L 4.44 23.75 L 5.14 22.39 L 5.88 21.06 L 6.67 19.75 L 7.50 18.48 L 8.38 17.23 L 9.30 16.02 L 10.26 14.84 L 11.26 13.70 L 12.30 12.59 L 13.38 11.53 L 14.50 10.50 L 15.65 9.52 L 16.83 8.58 L 18.05 7.68 L 19.29 6.83 L 20.57 6.02 L 21.87 5.26 L 23.20 4.55 L 24.55 3.89 L 25.93 3.27 L 27.32 2.71 L 28.74 2.20 L 30.17 1.74 L 31.61 1.34 L 33.07 0.98 L 34.54 0.68 L 36.02 0.44 L 37.51 0.25 L 39.00 0.11 L 40.50 0.03 L 42.00 0.00"},"stage":{"cx":55,"cy":49.4,"r":5},"stagePath":"M 55.00 49.40 L 50.00 49.40 A 5.00 5.00 0 0 1 55.00 44.40 Z","seats":[{"x":48.04,"y":48.67},{"x":48.17,"y":47.88},{"x":48.38,"y":47.12},{"x":48.68,"y":46.39},{"x":49.06,"y":45.69},{"x":49.52,"y":45.04},{"x":50.05,"y":44.45},{"x":50.64,"y":43.92},{"x":51.29,"y":43.46},{"x":51.99,"y":43.08},{"x":52.72,"y":42.78},{"x":53.48,"y":42.57},{"x":54.27,"y":42.44},{"x":46.22,"y":48.79},{"x":46.31,"y":48},{"x":46.47,"y":47.23},{"x":46.7,"y":46.48},{"x":46.99,"y":45.75},{"x":47.35,"y":45.05},{"x":47.77,"y":44.38},{"x":48.25,"y":43.76},{"x":48.78,"y":43.18},{"x":49.36,"y":42.65},{"x":49.98,"y":42.17},{"x":50.65,"y":41.75},{"x":51.35,"y":41.39},{"x":52.08,"y":41.1},{"x":52.83,"y":40.87},{"x":53.6,"y":40.71},{"x":54.39,"y":40.62}],"speakers":[{"x":49.16,"y":48.58,"label":"Main L"},{"x":54.18,"y":43.56,"label":"Main R"},{"x":41.5,"y":48.2,"label":"Delay L"},{"x":53.2,"y":36.5,"label":"Delay R"}],"mix":{"x":46.02,"y":40.82,"w":2.4,"h":1.6,"label":"AV / MIX"},"entrances":[{"label":"MAIN ENTRANCE","path":"M 16.26 9.02 L 15.85 9.35 L 15.45 9.68 L 15.06 10.01 L 14.67 10.35 L 14.28 10.70 L 13.90 11.04 L 13.52 11.40 L 13.14 11.76 L 12.77 12.12 L 12.41 12.49 L 12.04 12.86 L 11.69 13.24","lx":11.09,"ly":7.92,"rot":-42},{"label":"ENTRY 2","path":"M 37.76 0.22 L 37.25 0.28 L 36.74 0.34 L 36.23 0.41 L 35.72 0.48 L 35.21 0.57 L 34.71 0.65 L 34.20 0.75 L 33.70 0.85 L 33.20 0.96 L 32.69 1.07 L 32.20 1.19 L 31.70 1.31","lx":34.4,"ly":-1.3,"rot":-10}],"fire":[{"side":"S","v":14},{"side":"S","v":30},{"side":"S","v":44},{"side":"E","v":18},{"side":"E","v":40},{"side":"N","v":50}],"radial":"M 12.30 12.59 L 0.28 0.57","view":{"x":-26,"y":-26,"w":90,"h":86},"focus":{"x":4.5,"y":-2.6,"w":54,"h":57.1},"labels":[{"text":"CAFÉ / BAR & CATERING","x":22.6,"y":-7.6,"size":1.6,"color":"#9A8455","rotate":-25,"bold":true},{"text":"HALL 5A CLOSED","x":-8.6,"y":26.2,"size":1.45,"color":"#7D8A84","rotate":-62,"bold":true},{"text":"NO ACCESS","x":-6.6,"y":28.4,"size":1.0,"color":"#7D8A84","rotate":-62,"bold":true},{"text":"DEMONSTRATION & STAGE ZONE","x":45.65,"y":40.05,"size":1.02,"color":"#A8600C","rotate":-45,"bold":true},{"text":"HALL 5B · EXPO AREA","x":19.4,"y":52.6,"size":0.85,"color":"#7D8A84","bold":true},{"text":"EXHIBITORS\nLOUNGE","x":5.5,"y":-20.4,"size":1.0,"color":"#7A6A4C","bold":true},{"text":"FUNCTION ROOM 5","x":5.5,"y":-16.4,"size":0.62,"color":"#8C8578","bold":true},{"text":"ATFA OFFICES","x":-19.2,"y":1.0,"size":0.78,"color":"#7A6A4C","bold":true},{"text":"STAFF, JUDGES\n& STEWARDS","x":-19.2,"y":2.7,"size":0.55,"color":"#8C8578","bold":true},{"text":"FIRST\nAID","x":-12.5,"y":-0.1,"size":0.6,"color":"#7A6A4C","bold":true},{"text":"GREEN ROOM","x":-16.0,"y":8.4,"size":0.78,"color":"#7A6A4C","bold":true},{"text":"SPEAKERS · FUNCTION ROOM 4","x":-16.0,"y":10.0,"size":0.55,"color":"#8C8578","bold":true},{"text":"CONFERENCE PRESENTATION AREA","x":-20.2,"y":23.7,"size":0.85,"color":"#7A6A4C","rotate":-90,"bold":true},{"text":"FUNCTION ROOM 3","x":-18.6,"y":23.7,"size":0.6,"color":"#8C8578","rotate":-90,"bold":true},{"text":"MEETING\nROOM 2","x":-20.2,"y":37.6,"size":0.72,"color":"#7A6A4C","bold":true},{"text":"MEETING\nROOM 1","x":-17.5,"y":53.6,"size":0.72,"color":"#7A6A4C","bold":true},{"text":"TOILETS","x":-15.3,"y":46.7,"size":0.65,"color":"#8C8578","bold":true},{"text":"TOILETS","x":0.8,"y":-12.0,"size":0.6,"color":"#8C8578","rotate":-10,"bold":true},{"text":"KITCHEN","x":17.5,"y":-20.3,"size":0.65,"color":"#8C8578","bold":true},{"text":"KITCHEN","x":28.2,"y":-20.3,"size":0.65,"color":"#8C8578","bold":true},{"text":"STORE","x":17.5,"y":-14.4,"size":0.65,"color":"#8C8578","bold":true},{"text":"FUNCTION ROOM 8","x":45.2,"y":-17.5,"size":0.6,"color":"#8C8578","rotate":-90,"bold":true},{"text":"FOYER","x":-1.4,"y":-1.4,"size":0.75,"color":"#8C8578","rotate":-45,"bold":true},{"text":"FORECOURT","x":-15.0,"y":-16.2,"size":0.7,"color":"#8C8578","bold":true}],"walls":[[28.0,9.0,40.0,9.0],[43.0,9.0,55.0,9.0],[21.0,15.0,21.0,21.0],[30.0,21.0,42.0,21.0],[45.0,18.0,51.0,18.0],[18.0,24.0,18.0,30.0],[27.0,27.0,39.0,27.0],[48.0,24.0,48.0,30.0],[9.0,36.0,21.0,36.0],[33.0,33.0,33.0,39.0],[6.0,45.0,18.0,45.0],[21.0,45.0,33.0,45.0]],"layout":"Alternative layout with 58 booths (Phil, 20 October 2026)","rules":{"min_aisle":3.0,"entry2_clear":4.0},"venue":{"rooms":[{"kind":"room","d":"M -23.54 -0.06 L -23.12 -0.08 L -22.71 -0.11 L -22.29 -0.14 L -21.87 -0.19 L -21.46 -0.23 L -21.04 -0.29 L -20.63 -0.35 L -20.22 -0.42 L -19.81 -0.5 L -19.4 -0.59 L -18.99 -0.68 L -18.59 -0.77 L -18.18 -0.88 L -17.78 -0.99 L -17.38 -1.11 L -16.98 -1.24 L -16.58 -1.37 L -16.19 -1.51 L -15.8 -1.65 L -15.41 -1.81 L -15.02 -1.96 L -14.64 -2.13 L -14.64 3.46 L -10.97 3.46 L -11.04 3.96 L -10.22 5.96 L -23.54 5.96 L -23.54 -0.06 Z"},{"kind":"room","d":"M -14.64 -2.13 L -14.27 -2.3 L -13.91 -2.47 L -13.55 -2.64 L -13.19 -2.83 L -12.84 -3.02 L -12.48 -3.21 L -12.14 -3.41 L -11.79 -3.62 L -11.45 -3.83 L -11.11 -4.05 L -10.78 -4.27 L -10.45 -4.5 L -10.12 -4.73 L -9.8 -4.97 L -10.97 3.46 L -14.64 3.46 L -14.64 -2.13 Z"},{"kind":"room","d":"M -23.54 5.96 L -10.22 5.96 L -8.07 11.16 L -8.32 11.56 L -8.55 11.96 L -23.54 11.96 L -23.54 5.96 Z"},{"kind":"room","d":"M -23.54 11.96 L -8.55 11.96 L -9.08 12.86 L -9.59 13.77 L -10.08 14.68 L -10.55 15.61 L -11.01 16.54 L -11.46 17.48 L -11.88 18.43 L -12.3 19.39 L -12.69 20.35 L -13.07 21.32 L -13.43 22.3 L -13.78 23.28 L -14.1 24.27 L -14.42 25.27 L -14.71 26.27 L -14.99 27.27 L -15.25 28.28 L -15.49 29.3 L -15.72 30.32 L -15.92 31.34 L -16.11 32.36 L -16.28 33.39 L -16.44 34.42 L -16.58 35.46 L -23.54 35.46 L -23.54 11.96 Z"},{"kind":"room","d":"M -23.54 35.46 L -16.58 35.46 L -16.68 36.37 L -16.78 37.29 L -16.85 38.2 L -16.92 39.12 L -16.97 40.04 L -17.01 40.96 L -23.54 40.96 L -23.54 35.46 Z"},{"kind":"service","d":"M -23.54 40.96 L -17.01 40.96 L -17.03 41.96 L -17.04 42.96 L -7.04 42.96 L -7.04 50.96 L -23.54 50.96 L -23.54 40.96 Z"},{"kind":"back","d":"M -7.04 42.96 L -0.04 42.96 L -0.04 53.96 L -11.54 53.96 L -11.54 50.96 L -7.04 50.96 L -7.04 42.96 Z"},{"kind":"room","d":"M -23.54 50.96 H -11.54 V 57.46 H -23.54 Z Z"},{"kind":"foyer","d":"M -9.8 -4.97 L -11.04 3.96 L -8.07 11.16 L -7.54 10.31 L -7.0 9.47 L -6.44 8.64 L -5.86 7.82 L -5.27 7.01 L -4.67 6.2 L -4.06 5.41 L -3.43 4.63 L -2.79 3.86 L -2.14 3.1 L -1.48 2.35 L -0.8 1.62 L -0.11 0.89 L 0.59 0.18 L 1.31 -0.52 L 2.03 -1.21 L 2.77 -1.89 L 3.51 -2.55 L 4.27 -3.2 L 5.04 -3.84 L 5.82 -4.46 L 6.6 -5.08 L 7.4 -5.67 L 8.21 -6.26 L 9.03 -6.83 L 9.86 -7.38 L 10.69 -7.92 L 4.96 -11.54 L -4.97 -9.8 L -5.22 -9.48 L -5.47 -9.16 L -5.72 -8.85 L -5.98 -8.54 L -6.25 -8.24 L -6.52 -7.94 L -6.79 -7.65 L -7.07 -7.36 L -7.36 -7.07 L -7.65 -6.79 L -7.94 -6.52 L -8.24 -6.25 L -8.54 -5.98 L -8.85 -5.72 L -9.16 -5.47 L -9.48 -5.22 L -9.8 -4.97 Z"},{"kind":"room","d":"M -0.06 -23.54 L 11.96 -23.54 L 11.96 -14.04 L -2.4 -14.04 L -2.23 -14.41 L -2.06 -14.79 L -1.9 -15.17 L -1.75 -15.55 L -1.6 -15.93 L -1.46 -16.31 L -1.33 -16.7 L -1.2 -17.09 L -1.08 -17.48 L -0.96 -17.88 L -0.86 -18.27 L -0.75 -18.67 L -0.66 -19.07 L -0.57 -19.47 L -0.49 -19.87 L -0.41 -20.28 L -0.35 -20.68 L -0.28 -21.09 L -0.23 -21.5 L -0.18 -21.9 L -0.14 -22.31 L -0.11 -22.72 L -0.08 -23.13 L -0.06 -23.54 Z"},{"kind":"service","d":"M -2.4 -14.04 L 5.96 -14.04 L 4.96 -11.54 L -4.97 -9.8 L -4.73 -10.13 L -4.49 -10.47 L -4.25 -10.81 L -4.02 -11.15 L -3.8 -11.5 L -3.58 -11.85 L -3.37 -12.21 L -3.16 -12.57 L -2.97 -12.93 L -2.77 -13.3 L -2.59 -13.67 L -2.4 -14.04 Z"},{"kind":"back","d":"M 5.96 -14.04 L 11.96 -14.04 L 11.96 -8.71 L 11.33 -8.32 L 10.69 -7.92 L 4.96 -11.54 L 5.96 -14.04 Z"},{"kind":"back","d":"M 11.96 -23.54 H 22.96 V -17.54 H 11.96 Z Z"},{"kind":"back","d":"M 22.96 -23.54 H 33.46 V -17.54 H 22.96 Z Z"},{"kind":"back","d":"M 11.96 -17.54 L 22.96 -17.54 L 22.96 -13.84 L 22.01 -13.5 L 21.06 -13.15 L 20.12 -12.78 L 19.18 -12.39 L 18.25 -11.98 L 17.33 -11.56 L 16.42 -11.12 L 15.51 -10.67 L 14.61 -10.2 L 13.72 -9.72 L 12.83 -9.22 L 11.96 -8.71 L 11.96 -17.54 Z"},{"kind":"back","d":"M 22.96 -17.54 L 33.46 -17.54 L 33.46 -16.41 L 32.49 -16.26 L 31.52 -16.09 L 30.55 -15.91 L 29.59 -15.71 L 28.63 -15.49 L 27.67 -15.26 L 26.72 -15.0 L 25.78 -14.74 L 24.83 -14.46 L 23.89 -14.16 L 22.96 -13.84 L 22.96 -17.54 Z"},{"kind":"back","d":"M 33.46 -23.54 L 41.96 -23.54 L 41.96 -17.04 L 41.01 -17.03 L 40.07 -17.01 L 39.12 -16.97 L 38.17 -16.92 L 37.23 -16.85 L 36.28 -16.76 L 35.34 -16.66 L 34.4 -16.55 L 33.46 -16.41 L 33.46 -23.54 Z"},{"kind":"service","d":"M 41.96 -23.54 H 47.96 V -11.54 H 41.96 Z Z"},{"kind":"service","d":"M 47.96 -23.54 L 57.96 -23.54 L 57.96 -0.04 L 41.96 -0.04 L 41.96 -11.54 L 47.96 -11.54 L 47.96 -23.54 Z"}],"cafe":"M -3.24 4.39 L -2.58 3.61 L -1.91 2.84 L -1.23 2.08 L -0.54 1.34 L 0.17 0.61 L 0.89 -0.12 L 1.62 -0.82 L 2.36 -1.52 L 3.12 -2.2 L 3.88 -2.87 L 4.66 -3.53 L 5.45 -4.17 L 6.24 -4.8 L 7.05 -5.41 L 7.87 -6.01 L 8.7 -6.6 L 9.54 -7.17 L 10.39 -7.73 L 11.24 -8.27 L 12.11 -8.8 L 12.99 -9.31 L 13.87 -9.8 L 14.76 -10.28 L 15.66 -10.75 L 16.57 -11.2 L 17.48 -11.63 L 18.41 -12.05 L 19.34 -12.45 L 20.27 -12.84 L 21.21 -13.21 L 22.16 -13.56 L 23.12 -13.9 L 24.07 -14.22 L 25.04 -14.52 L 26.01 -14.81 L 26.98 -15.07 L 27.96 -15.33 L 28.94 -15.56 L 29.93 -15.78 L 30.92 -15.98 L 31.91 -16.16 L 32.91 -16.33 L 33.91 -16.48 L 34.91 -16.61 L 35.91 -16.72 L 36.92 -16.82 L 37.92 -16.9 L 38.93 -16.96 L 39.94 -17.01 L 40.95 -17.03 L 41.96 -17.04 L 41.96 -0.04 L 41.24 -0.03 L 40.52 -0.02 L 39.8 0.02 L 39.09 0.06 L 38.37 0.12 L 37.66 0.19 L 36.94 0.27 L 36.23 0.36 L 35.52 0.47 L 34.81 0.59 L 34.1 0.72 L 33.4 0.86 L 32.69 1.02 L 32.0 1.19 L 31.3 1.37 L 30.6 1.56 L 29.91 1.76 L 29.23 1.98 L 28.55 2.21 L 27.87 2.45 L 27.19 2.71 L 26.52 2.97 L 25.85 3.25 L 25.19 3.53 L 24.54 3.83 L 23.89 4.15 L 23.24 4.47 L 22.6 4.8 L 21.96 5.15 L 21.33 5.5 L 20.71 5.87 L 20.1 6.25 L 19.48 6.63 L 18.88 7.03 L 18.28 7.44 L 17.69 7.86 L 17.11 8.29 L 16.54 8.73 L 15.97 9.18 L 15.41 9.64 L 14.85 10.11 L 14.31 10.59 L 13.77 11.08 L 13.24 11.58 L 12.72 12.09 L 12.21 12.61 L 11.71 13.13 L 11.21 13.67 L 10.73 14.21 L 10.25 14.76 L 9.79 15.32 L -3.24 4.39 Z","closed":"M -17.04 42.96 L -17.03 41.94 L -17.01 40.92 L -16.96 39.9 L -16.9 38.88 L -16.83 37.86 L -16.73 36.84 L -16.62 35.82 L -16.49 34.81 L -16.35 33.8 L -16.19 32.79 L -16.01 31.79 L -15.81 30.78 L -15.6 29.79 L -15.37 28.79 L -15.13 27.8 L -14.86 26.81 L -14.58 25.83 L -14.29 24.86 L -13.98 23.88 L -13.65 22.92 L -13.31 21.96 L -12.95 21.01 L -12.57 20.06 L -12.18 19.12 L -11.77 18.18 L -11.35 17.26 L -10.91 16.34 L -10.46 15.42 L -9.99 14.52 L -9.51 13.63 L -9.01 12.74 L -8.5 11.86 L -7.97 10.99 L -7.43 10.13 L -6.87 9.28 L -6.3 8.44 L -5.71 7.61 L -5.11 6.79 L -4.5 5.98 L -3.88 5.18 L -3.24 4.39 L 9.79 15.32 L 9.33 15.88 L 8.89 16.46 L 8.45 17.04 L 8.02 17.63 L 7.61 18.22 L 7.2 18.82 L 6.8 19.43 L 6.42 20.05 L 6.04 20.67 L 5.68 21.3 L 5.32 21.94 L 4.98 22.58 L 4.64 23.23 L 4.32 23.88 L 4.01 24.54 L 3.71 25.2 L 3.42 25.87 L 3.14 26.55 L 2.87 27.23 L 2.62 27.91 L 2.37 28.6 L 2.14 29.29 L 1.92 29.99 L 1.71 30.69 L 1.51 31.39 L 1.32 32.1 L 1.15 32.81 L 0.98 33.52 L 0.83 34.23 L 0.7 34.95 L 0.57 35.67 L 0.45 36.4 L 0.35 37.12 L 0.26 37.85 L 0.18 38.57 L 0.11 39.3 L 0.06 40.03 L 0.01 40.76 L -0.02 41.5 L -0.03 42.23 L -0.04 42.96 L -17.04 42.96 Z","forecourt":{"line":[-14.24,-14.24,-9.54,-9.54],"head":"M -8.64 -8.64 L -10.65 -9.25 L -9.25 -10.65 L -8.64 -8.64 Z"},"source":"Timber Floors 63 floor plan (fix v2), 24 November 2026"},"displays":[{"id":"DISPLAY","label":"Display","status":"Reserved","x":22.5,"y":33.0,"w":3.0,"h":6.0}]};
   var CFG = readJSON('atfa-expo27-page-config') || {};
   var SNAP = readJSON('atfa-expo27-page-snapshot');
+  var BOOKING = !!(SNAP && SNAP.booking);
   var SIZES = GEO.sizes;
   var SIZE_KEYS = Object.keys(SIZES).filter(function (k) {
     return GEO.stands.some(function (s) { return s.size === k; });
@@ -2629,6 +2732,19 @@ ATFA_EXPO27_PAGE_CSS;
     return mailtoHref(s);
   }
 
+  // Online booking in EPOXY: only when the data came through the website (which checked
+  // EPOXY could be reached) and the stand is free. Otherwise the stand gets an enquiry.
+  function canBook(s) {
+    return !!(BOOKING && CFG.bookingUrl && s && s.status === 'available');
+  }
+
+  function actionHref(s) {
+    if (canBook(s)) {
+      return CFG.bookingUrl + (CFG.bookingUrl.indexOf('?') > -1 ? '&' : '?') + 'stand=' + encodeURIComponent(s.id);
+    }
+    return enquiryHref(s);
+  }
+
   function sidesDiagram(s) {
     var z = SIZES[s.size] || {};
     var box = el('div', { className: 'xp-sides', role: 'img', 'aria-label': sidesSpoken(s) }, [
@@ -2687,7 +2803,7 @@ ATFA_EXPO27_PAGE_CSS;
       } else if (s.status === 'unknown') {
         box.appendChild(el('p', { className: 'xp-sd-warn', text: 'We couldn’t confirm live availability just now. Send an enquiry and we’ll check this stand for you.' }));
       }
-      var go = el('a', { className: 'btn btn-primary', href: enquiryHref(s) }, [el('span', { text: 'Enquire about ' + s.id })]);
+      var go = el('a', { className: 'btn btn-primary', href: actionHref(s) }, [el('span', { text: (canBook(s) ? 'Book stand ' : 'Enquire about ') + s.id })]);
       go.appendChild(icon(ICON.arrow, 18, 2.2));
       box.appendChild(go);
       if (CFG.enquiryEmail && !sheet) {
@@ -3261,7 +3377,7 @@ ATFA_EXPO27_PAGE_CSS;
 
     var priced = s.status === 'available' || s.status === 'loading' || s.status === 'unknown';
     if (priced) {
-      var go = el('a', { className: 'btn btn-primary', href: enquiryHref(s), 'aria-label': 'Enquire about stand ' + s.id }, [el('span', { text: 'Enquire' })]);
+      var go = el('a', { className: 'btn btn-primary', href: actionHref(s), 'aria-label': (canBook(s) ? 'Book stand ' : 'Enquire about stand ') + s.id }, [el('span', { text: canBook(s) ? 'Book' : 'Enquire' })]);
       go.appendChild(icon(ICON.arrow, 18, 2.2));
       card.appendChild(el('div', { className: 'xp-card-act' }, [
         el('div', { className: 'xp-card-price' }, [
@@ -3829,6 +3945,7 @@ ATFA_EXPO27_PAGE_CSS;
   function load(first) {
     var hadData = !first && lastUpdated !== null, liveDone = false;
     if (first && SNAP && usable(SNAP.stands)) {
+      BOOKING = !!SNAP.booking;
       applyRows(SNAP.stands);
       lastUpdated = SNAP.updated || null;
       hadData = true;
@@ -3845,7 +3962,9 @@ ATFA_EXPO27_PAGE_CSS;
         .then(function (data) {
           if (liveDone || !data || !usable(data.stands)) { return; }
           if (hadData && !newer(data.updated, lastUpdated)) { return; }
-          applyRows(data.stands);
+          BOOKING = !!data.booking;
+          BOOKING = !!data.booking;
+        applyRows(data.stands);
           lastUpdated = data.updated || lastUpdated;
           hadData = true;
         })
@@ -3856,6 +3975,7 @@ ATFA_EXPO27_PAGE_CSS;
       .then(function (data) {
         if (!data || !usable(data.stands)) { throw new Error('No stand data'); }
         liveDone = true;
+        BOOKING = !!data.booking;
         applyRows(data.stands);
         lastUpdated = data.updated || lastUpdated;
         hadData = true;
@@ -3868,6 +3988,7 @@ ATFA_EXPO27_PAGE_CSS;
           .then(function (text) {
             var rows = rowsFromCSV(text);
             if (!usable(rows)) { throw new Error('No stand rows'); }
+            BOOKING = false;
             applyRows(rows);
             lastUpdated = new Date().toISOString();
             setNotice('');
@@ -3980,7 +4101,7 @@ ATFA_EXPO27_PAGE_CSS;
 
   // Small hook for testing and for staff checking the plan from the console.
   window.ATFAExpo27Page = {
-    version: CFG.version || '3.6.1',
+    version: CFG.version || '3.7.0',
     reload: function () { load(false); },
     open: function (id) { if (id && BY_ID[id]) { selId = id; } openEx({}); },
     close: function () { closeEx(false); },
@@ -4078,7 +4199,7 @@ ATFA_EXPO27_HTML;
 
 	function atfa_expo27_css() {
 		return <<<'ATFA_EXPO27_CSS'
-/* ATFA Expo 2027 Hall 5 floor plan, v3.6.1.
+/* ATFA Expo 2027 Hall 5 floor plan, v3.7.0.
    Every rule is scoped to #atfa-expo27 (the plan) or #atfa-expo27-modal (the popup),
    so the theme and Elementor can't restyle the buttons, headings or links inside. */
 
@@ -4534,7 +4655,7 @@ ATFA_EXPO27_CSS;
 		return <<<'ATFA_EXPO27_JS'
 /*!
  * ATFA Expo & Conference 2027: Hall 5 interactive floor plan
- * Version 3.6.1
+ * Version 3.7.0
  *
  * How it works
  *   1. Draws Hall 5 from the geometry below (stands, stage, seating, exits).
@@ -4562,6 +4683,7 @@ ATFA_EXPO27_CSS;
   var GEO = {"hall":{"w":58,"d":54,"area":4136,"floor":2729},"sizes":{"3x3":{"w":3,"d":3,"sqm":9,"price":1400,"rate":155.56,"disc":0,"label":"3 × 3 m","fill":"#DCEAF7","line":"#2E6DA4"},"3x6":{"w":3,"d":6,"sqm":18,"price":2500,"rate":138.89,"disc":0.1,"label":"3 × 6 m","fill":"#CFE6D6","line":"#2E7D4F"},"6x3":{"w":6,"d":3,"sqm":18,"price":2500,"rate":138.89,"disc":0.1,"label":"6 × 3 m","fill":"#FBE4C9","line":"#C2761A"},"6x6":{"w":6,"d":6,"sqm":36,"price":4200,"rate":116.67,"disc":0.25,"label":"6 × 6 m","fill":"#E4DAF1","line":"#67509B"}},"stands":[{"id":"B01","size":"3x3","x":28.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B02","size":"3x3","x":31.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B03","size":"3x3","x":34.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B04","size":"3x3","x":37.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B05","size":"3x3","x":28.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B06","size":"3x3","x":31.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B07","size":"3x3","x":34.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B08","size":"3x3","x":37.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B09","size":"3x3","x":43.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B10","size":"3x3","x":46.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B11","size":"3x3","x":49.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B12","size":"3x3","x":52.0,"y":6.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B13","size":"3x3","x":43.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B14","size":"3x3","x":46.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B15","size":"3x3","x":49.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B16","size":"3x3","x":52.0,"y":9.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"S01","size":"6x6","x":15.0,"y":15.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O01","size":"6x3","x":21.0,"y":15.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O02","size":"6x3","x":21.0,"y":18.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"G01","size":"3x6","x":30.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G02","size":"3x6","x":33.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G03","size":"3x6","x":36.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"G04","size":"3x6","x":39.0,"y":15.0,"w":3,"h":6,"sqm":18,"price":2500},{"id":"O03","size":"6x3","x":45.0,"y":15.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O04","size":"6x3","x":45.0,"y":18.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S02","size":"6x6","x":12.0,"y":24.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O05","size":"6x3","x":18.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O06","size":"6x3","x":18.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O07","size":"6x3","x":27.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O08","size":"6x3","x":33.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O09","size":"6x3","x":27.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O10","size":"6x3","x":33.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S03","size":"6x6","x":42.0,"y":24.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O11","size":"6x3","x":48.0,"y":24.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O12","size":"6x3","x":48.0,"y":27.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O13","size":"6x3","x":9.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O14","size":"6x3","x":15.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O15","size":"6x3","x":9.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O16","size":"6x3","x":15.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"S04","size":"6x6","x":33.0,"y":33.0,"w":6,"h":6,"sqm":36,"price":4200},{"id":"O17","size":"6x3","x":27.0,"y":33.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"O18","size":"6x3","x":27.0,"y":36.0,"w":6,"h":3,"sqm":18,"price":2500},{"id":"B17","size":"3x3","x":6.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B18","size":"3x3","x":9.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B19","size":"3x3","x":12.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B20","size":"3x3","x":15.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B21","size":"3x3","x":6.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B22","size":"3x3","x":9.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B23","size":"3x3","x":12.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B24","size":"3x3","x":15.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B25","size":"3x3","x":21.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B26","size":"3x3","x":24.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B27","size":"3x3","x":27.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B28","size":"3x3","x":30.0,"y":42.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B29","size":"3x3","x":21.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B30","size":"3x3","x":24.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B31","size":"3x3","x":27.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400},{"id":"B32","size":"3x3","x":30.0,"y":45.0,"w":3,"h":3,"sqm":9,"price":1400}],"paths":{"outer":"M 42.00 0.00 L 58.00 0.00 L 58.00 52.40 L 48.50 52.40 L 48.50 54.00 L 0.00 54.00 L 0.00 43.00 L -17.00 43.00 L -16.96 40.86 L -16.85 38.72 L -16.66 36.59 L -16.40 34.46 L -16.06 32.35 L -15.65 30.25 L -15.17 28.16 L -14.61 26.10 L -13.98 24.05 L -13.28 22.03 L -12.51 20.04 L -11.67 18.08 L -10.76 16.14 L -9.78 14.25 L -8.74 12.38 L -7.63 10.56 L -6.46 8.78 L -5.23 7.04 L -3.94 5.35 L -2.59 3.71 L -1.18 2.11 L 0.28 0.57 L 1.80 -0.91 L 3.36 -2.34 L 4.98 -3.72 L 6.64 -5.03 L 8.35 -6.29 L 10.10 -7.48 L 11.89 -8.60 L 13.72 -9.66 L 15.59 -10.65 L 17.49 -11.58 L 19.42 -12.43 L 21.38 -13.22 L 23.37 -13.93 L 25.38 -14.57 L 27.41 -15.14 L 29.46 -15.63 L 31.52 -16.05 L 33.60 -16.39 L 35.69 -16.66 L 37.79 -16.85 L 39.89 -16.96 L 42.00 -17.00 Z","hall":"M 42.00 0.00 L 58.00 0.00 L 58.00 52.40 L 48.50 52.40 L 48.50 54.00 L 0.00 54.00 L 0.00 43.00 L 0.00 43.00 L 0.03 41.47 L 0.11 39.93 L 0.24 38.40 L 0.43 36.88 L 0.67 35.37 L 0.96 33.86 L 1.30 32.37 L 1.70 30.89 L 2.15 29.42 L 2.65 27.97 L 3.20 26.54 L 3.80 25.14 L 4.44 23.75 L 5.14 22.39 L 5.88 21.06 L 6.67 19.75 L 7.50 18.48 L 8.38 17.23 L 9.30 16.02 L 10.26 14.84 L 11.26 13.70 L 12.30 12.59 L 13.38 11.53 L 14.50 10.50 L 15.65 9.52 L 16.83 8.58 L 18.05 7.68 L 19.29 6.83 L 20.57 6.02 L 21.87 5.26 L 23.20 4.55 L 24.55 3.89 L 25.93 3.27 L 27.32 2.71 L 28.74 2.20 L 30.17 1.74 L 31.61 1.34 L 33.07 0.98 L 34.54 0.68 L 36.02 0.44 L 37.51 0.25 L 39.00 0.11 L 40.50 0.03 L 42.00 0.00 Z","lane":"M 42.00 3.00 L 31.42 4.50 L 27.18 6.00 L 24.03 7.50 L 21.46 9.00 L 19.26 10.50 L 17.35 12.00 L 15.66 13.50 L 14.15 15.00 L 12.79 16.50 L 11.56 18.00 L 10.44 19.50 L 9.43 21.00 L 8.51 22.50 L 7.68 24.00 L 6.93 25.50 L 6.26 27.00 L 5.65 28.50 L 5.12 30.00 L 4.65 31.50 L 4.24 33.00 L 3.89 34.50 L 3.60 36.00 L 3.37 37.50 L 3.20 39.00 L 3.08 40.50 L 3.01 42.00 L 3.00 51.00 L 48.50 51.00 L 48.50 49.40 L 55.00 49.40 L 55.00 3.00 Z","demo":"M 37.00 49.40 L 55.00 49.40 L 55.00 31.40 Z","arc":"M 0.00 43.00 L 0.03 41.47 L 0.11 39.93 L 0.24 38.40 L 0.43 36.88 L 0.67 35.37 L 0.96 33.86 L 1.30 32.37 L 1.70 30.89 L 2.15 29.42 L 2.65 27.97 L 3.20 26.54 L 3.80 25.14 L 4.44 23.75 L 5.14 22.39 L 5.88 21.06 L 6.67 19.75 L 7.50 18.48 L 8.38 17.23 L 9.30 16.02 L 10.26 14.84 L 11.26 13.70 L 12.30 12.59 L 13.38 11.53 L 14.50 10.50 L 15.65 9.52 L 16.83 8.58 L 18.05 7.68 L 19.29 6.83 L 20.57 6.02 L 21.87 5.26 L 23.20 4.55 L 24.55 3.89 L 25.93 3.27 L 27.32 2.71 L 28.74 2.20 L 30.17 1.74 L 31.61 1.34 L 33.07 0.98 L 34.54 0.68 L 36.02 0.44 L 37.51 0.25 L 39.00 0.11 L 40.50 0.03 L 42.00 0.00"},"stage":{"cx":55,"cy":49.4,"r":5},"stagePath":"M 55.00 49.40 L 50.00 49.40 A 5.00 5.00 0 0 1 55.00 44.40 Z","seats":[{"x":48.04,"y":48.67},{"x":48.17,"y":47.88},{"x":48.38,"y":47.12},{"x":48.68,"y":46.39},{"x":49.06,"y":45.69},{"x":49.52,"y":45.04},{"x":50.05,"y":44.45},{"x":50.64,"y":43.92},{"x":51.29,"y":43.46},{"x":51.99,"y":43.08},{"x":52.72,"y":42.78},{"x":53.48,"y":42.57},{"x":54.27,"y":42.44},{"x":46.22,"y":48.79},{"x":46.31,"y":48},{"x":46.47,"y":47.23},{"x":46.7,"y":46.48},{"x":46.99,"y":45.75},{"x":47.35,"y":45.05},{"x":47.77,"y":44.38},{"x":48.25,"y":43.76},{"x":48.78,"y":43.18},{"x":49.36,"y":42.65},{"x":49.98,"y":42.17},{"x":50.65,"y":41.75},{"x":51.35,"y":41.39},{"x":52.08,"y":41.1},{"x":52.83,"y":40.87},{"x":53.6,"y":40.71},{"x":54.39,"y":40.62}],"speakers":[{"x":49.16,"y":48.58,"label":"Main L"},{"x":54.18,"y":43.56,"label":"Main R"},{"x":41.5,"y":48.2,"label":"Delay L"},{"x":53.2,"y":36.5,"label":"Delay R"}],"mix":{"x":46.02,"y":40.82,"w":2.4,"h":1.6,"label":"AV / MIX"},"entrances":[{"label":"MAIN ENTRANCE","path":"M 16.26 9.02 L 15.85 9.35 L 15.45 9.68 L 15.06 10.01 L 14.67 10.35 L 14.28 10.70 L 13.90 11.04 L 13.52 11.40 L 13.14 11.76 L 12.77 12.12 L 12.41 12.49 L 12.04 12.86 L 11.69 13.24","lx":11.09,"ly":7.92,"rot":-42},{"label":"ENTRY 2","path":"M 37.76 0.22 L 37.25 0.28 L 36.74 0.34 L 36.23 0.41 L 35.72 0.48 L 35.21 0.57 L 34.71 0.65 L 34.20 0.75 L 33.70 0.85 L 33.20 0.96 L 32.69 1.07 L 32.20 1.19 L 31.70 1.31","lx":34.4,"ly":-1.3,"rot":-10}],"fire":[{"side":"S","v":14},{"side":"S","v":30},{"side":"S","v":44},{"side":"E","v":18},{"side":"E","v":40},{"side":"N","v":50}],"radial":"M 12.30 12.59 L 0.28 0.57","view":{"x":-26,"y":-26,"w":90,"h":86},"focus":{"x":4.5,"y":-2.6,"w":54,"h":57.1},"labels":[{"text":"CAFÉ / BAR & CATERING","x":22.6,"y":-7.6,"size":1.6,"color":"#9A8455","rotate":-25,"bold":true},{"text":"HALL 5A CLOSED","x":-8.6,"y":26.2,"size":1.45,"color":"#7D8A84","rotate":-62,"bold":true},{"text":"NO ACCESS","x":-6.6,"y":28.4,"size":1.0,"color":"#7D8A84","rotate":-62,"bold":true},{"text":"DEMONSTRATION & STAGE ZONE","x":45.65,"y":40.05,"size":1.02,"color":"#A8600C","rotate":-45,"bold":true},{"text":"HALL 5B · EXPO AREA","x":19.4,"y":52.6,"size":0.85,"color":"#7D8A84","bold":true},{"text":"EXHIBITORS\nLOUNGE","x":5.5,"y":-20.4,"size":1.0,"color":"#7A6A4C","bold":true},{"text":"FUNCTION ROOM 5","x":5.5,"y":-16.4,"size":0.62,"color":"#8C8578","bold":true},{"text":"ATFA OFFICES","x":-19.2,"y":1.0,"size":0.78,"color":"#7A6A4C","bold":true},{"text":"STAFF, JUDGES\n& STEWARDS","x":-19.2,"y":2.7,"size":0.55,"color":"#8C8578","bold":true},{"text":"FIRST\nAID","x":-12.5,"y":-0.1,"size":0.6,"color":"#7A6A4C","bold":true},{"text":"GREEN ROOM","x":-16.0,"y":8.4,"size":0.78,"color":"#7A6A4C","bold":true},{"text":"SPEAKERS · FUNCTION ROOM 4","x":-16.0,"y":10.0,"size":0.55,"color":"#8C8578","bold":true},{"text":"CONFERENCE PRESENTATION AREA","x":-20.2,"y":23.7,"size":0.85,"color":"#7A6A4C","rotate":-90,"bold":true},{"text":"FUNCTION ROOM 3","x":-18.6,"y":23.7,"size":0.6,"color":"#8C8578","rotate":-90,"bold":true},{"text":"MEETING\nROOM 2","x":-20.2,"y":37.6,"size":0.72,"color":"#7A6A4C","bold":true},{"text":"MEETING\nROOM 1","x":-17.5,"y":53.6,"size":0.72,"color":"#7A6A4C","bold":true},{"text":"TOILETS","x":-15.3,"y":46.7,"size":0.65,"color":"#8C8578","bold":true},{"text":"TOILETS","x":0.8,"y":-12.0,"size":0.6,"color":"#8C8578","rotate":-10,"bold":true},{"text":"KITCHEN","x":17.5,"y":-20.3,"size":0.65,"color":"#8C8578","bold":true},{"text":"KITCHEN","x":28.2,"y":-20.3,"size":0.65,"color":"#8C8578","bold":true},{"text":"STORE","x":17.5,"y":-14.4,"size":0.65,"color":"#8C8578","bold":true},{"text":"FUNCTION ROOM 8","x":45.2,"y":-17.5,"size":0.6,"color":"#8C8578","rotate":-90,"bold":true},{"text":"FOYER","x":-1.4,"y":-1.4,"size":0.75,"color":"#8C8578","rotate":-45,"bold":true},{"text":"FORECOURT","x":-15.0,"y":-16.2,"size":0.7,"color":"#8C8578","bold":true}],"walls":[[28.0,9.0,40.0,9.0],[43.0,9.0,55.0,9.0],[21.0,15.0,21.0,21.0],[30.0,21.0,42.0,21.0],[45.0,18.0,51.0,18.0],[18.0,24.0,18.0,30.0],[27.0,27.0,39.0,27.0],[48.0,24.0,48.0,30.0],[9.0,36.0,21.0,36.0],[33.0,33.0,33.0,39.0],[6.0,45.0,18.0,45.0],[21.0,45.0,33.0,45.0]],"layout":"Alternative layout with 58 booths (Phil, 20 October 2026)","rules":{"min_aisle":3.0,"entry2_clear":4.0},"venue":{"rooms":[{"kind":"room","d":"M -23.54 -0.06 L -23.12 -0.08 L -22.71 -0.11 L -22.29 -0.14 L -21.87 -0.19 L -21.46 -0.23 L -21.04 -0.29 L -20.63 -0.35 L -20.22 -0.42 L -19.81 -0.5 L -19.4 -0.59 L -18.99 -0.68 L -18.59 -0.77 L -18.18 -0.88 L -17.78 -0.99 L -17.38 -1.11 L -16.98 -1.24 L -16.58 -1.37 L -16.19 -1.51 L -15.8 -1.65 L -15.41 -1.81 L -15.02 -1.96 L -14.64 -2.13 L -14.64 3.46 L -10.97 3.46 L -11.04 3.96 L -10.22 5.96 L -23.54 5.96 L -23.54 -0.06 Z"},{"kind":"room","d":"M -14.64 -2.13 L -14.27 -2.3 L -13.91 -2.47 L -13.55 -2.64 L -13.19 -2.83 L -12.84 -3.02 L -12.48 -3.21 L -12.14 -3.41 L -11.79 -3.62 L -11.45 -3.83 L -11.11 -4.05 L -10.78 -4.27 L -10.45 -4.5 L -10.12 -4.73 L -9.8 -4.97 L -10.97 3.46 L -14.64 3.46 L -14.64 -2.13 Z"},{"kind":"room","d":"M -23.54 5.96 L -10.22 5.96 L -8.07 11.16 L -8.32 11.56 L -8.55 11.96 L -23.54 11.96 L -23.54 5.96 Z"},{"kind":"room","d":"M -23.54 11.96 L -8.55 11.96 L -9.08 12.86 L -9.59 13.77 L -10.08 14.68 L -10.55 15.61 L -11.01 16.54 L -11.46 17.48 L -11.88 18.43 L -12.3 19.39 L -12.69 20.35 L -13.07 21.32 L -13.43 22.3 L -13.78 23.28 L -14.1 24.27 L -14.42 25.27 L -14.71 26.27 L -14.99 27.27 L -15.25 28.28 L -15.49 29.3 L -15.72 30.32 L -15.92 31.34 L -16.11 32.36 L -16.28 33.39 L -16.44 34.42 L -16.58 35.46 L -23.54 35.46 L -23.54 11.96 Z"},{"kind":"room","d":"M -23.54 35.46 L -16.58 35.46 L -16.68 36.37 L -16.78 37.29 L -16.85 38.2 L -16.92 39.12 L -16.97 40.04 L -17.01 40.96 L -23.54 40.96 L -23.54 35.46 Z"},{"kind":"service","d":"M -23.54 40.96 L -17.01 40.96 L -17.03 41.96 L -17.04 42.96 L -7.04 42.96 L -7.04 50.96 L -23.54 50.96 L -23.54 40.96 Z"},{"kind":"back","d":"M -7.04 42.96 L -0.04 42.96 L -0.04 53.96 L -11.54 53.96 L -11.54 50.96 L -7.04 50.96 L -7.04 42.96 Z"},{"kind":"room","d":"M -23.54 50.96 H -11.54 V 57.46 H -23.54 Z Z"},{"kind":"foyer","d":"M -9.8 -4.97 L -11.04 3.96 L -8.07 11.16 L -7.54 10.31 L -7.0 9.47 L -6.44 8.64 L -5.86 7.82 L -5.27 7.01 L -4.67 6.2 L -4.06 5.41 L -3.43 4.63 L -2.79 3.86 L -2.14 3.1 L -1.48 2.35 L -0.8 1.62 L -0.11 0.89 L 0.59 0.18 L 1.31 -0.52 L 2.03 -1.21 L 2.77 -1.89 L 3.51 -2.55 L 4.27 -3.2 L 5.04 -3.84 L 5.82 -4.46 L 6.6 -5.08 L 7.4 -5.67 L 8.21 -6.26 L 9.03 -6.83 L 9.86 -7.38 L 10.69 -7.92 L 4.96 -11.54 L -4.97 -9.8 L -5.22 -9.48 L -5.47 -9.16 L -5.72 -8.85 L -5.98 -8.54 L -6.25 -8.24 L -6.52 -7.94 L -6.79 -7.65 L -7.07 -7.36 L -7.36 -7.07 L -7.65 -6.79 L -7.94 -6.52 L -8.24 -6.25 L -8.54 -5.98 L -8.85 -5.72 L -9.16 -5.47 L -9.48 -5.22 L -9.8 -4.97 Z"},{"kind":"room","d":"M -0.06 -23.54 L 11.96 -23.54 L 11.96 -14.04 L -2.4 -14.04 L -2.23 -14.41 L -2.06 -14.79 L -1.9 -15.17 L -1.75 -15.55 L -1.6 -15.93 L -1.46 -16.31 L -1.33 -16.7 L -1.2 -17.09 L -1.08 -17.48 L -0.96 -17.88 L -0.86 -18.27 L -0.75 -18.67 L -0.66 -19.07 L -0.57 -19.47 L -0.49 -19.87 L -0.41 -20.28 L -0.35 -20.68 L -0.28 -21.09 L -0.23 -21.5 L -0.18 -21.9 L -0.14 -22.31 L -0.11 -22.72 L -0.08 -23.13 L -0.06 -23.54 Z"},{"kind":"service","d":"M -2.4 -14.04 L 5.96 -14.04 L 4.96 -11.54 L -4.97 -9.8 L -4.73 -10.13 L -4.49 -10.47 L -4.25 -10.81 L -4.02 -11.15 L -3.8 -11.5 L -3.58 -11.85 L -3.37 -12.21 L -3.16 -12.57 L -2.97 -12.93 L -2.77 -13.3 L -2.59 -13.67 L -2.4 -14.04 Z"},{"kind":"back","d":"M 5.96 -14.04 L 11.96 -14.04 L 11.96 -8.71 L 11.33 -8.32 L 10.69 -7.92 L 4.96 -11.54 L 5.96 -14.04 Z"},{"kind":"back","d":"M 11.96 -23.54 H 22.96 V -17.54 H 11.96 Z Z"},{"kind":"back","d":"M 22.96 -23.54 H 33.46 V -17.54 H 22.96 Z Z"},{"kind":"back","d":"M 11.96 -17.54 L 22.96 -17.54 L 22.96 -13.84 L 22.01 -13.5 L 21.06 -13.15 L 20.12 -12.78 L 19.18 -12.39 L 18.25 -11.98 L 17.33 -11.56 L 16.42 -11.12 L 15.51 -10.67 L 14.61 -10.2 L 13.72 -9.72 L 12.83 -9.22 L 11.96 -8.71 L 11.96 -17.54 Z"},{"kind":"back","d":"M 22.96 -17.54 L 33.46 -17.54 L 33.46 -16.41 L 32.49 -16.26 L 31.52 -16.09 L 30.55 -15.91 L 29.59 -15.71 L 28.63 -15.49 L 27.67 -15.26 L 26.72 -15.0 L 25.78 -14.74 L 24.83 -14.46 L 23.89 -14.16 L 22.96 -13.84 L 22.96 -17.54 Z"},{"kind":"back","d":"M 33.46 -23.54 L 41.96 -23.54 L 41.96 -17.04 L 41.01 -17.03 L 40.07 -17.01 L 39.12 -16.97 L 38.17 -16.92 L 37.23 -16.85 L 36.28 -16.76 L 35.34 -16.66 L 34.4 -16.55 L 33.46 -16.41 L 33.46 -23.54 Z"},{"kind":"service","d":"M 41.96 -23.54 H 47.96 V -11.54 H 41.96 Z Z"},{"kind":"service","d":"M 47.96 -23.54 L 57.96 -23.54 L 57.96 -0.04 L 41.96 -0.04 L 41.96 -11.54 L 47.96 -11.54 L 47.96 -23.54 Z"}],"cafe":"M -3.24 4.39 L -2.58 3.61 L -1.91 2.84 L -1.23 2.08 L -0.54 1.34 L 0.17 0.61 L 0.89 -0.12 L 1.62 -0.82 L 2.36 -1.52 L 3.12 -2.2 L 3.88 -2.87 L 4.66 -3.53 L 5.45 -4.17 L 6.24 -4.8 L 7.05 -5.41 L 7.87 -6.01 L 8.7 -6.6 L 9.54 -7.17 L 10.39 -7.73 L 11.24 -8.27 L 12.11 -8.8 L 12.99 -9.31 L 13.87 -9.8 L 14.76 -10.28 L 15.66 -10.75 L 16.57 -11.2 L 17.48 -11.63 L 18.41 -12.05 L 19.34 -12.45 L 20.27 -12.84 L 21.21 -13.21 L 22.16 -13.56 L 23.12 -13.9 L 24.07 -14.22 L 25.04 -14.52 L 26.01 -14.81 L 26.98 -15.07 L 27.96 -15.33 L 28.94 -15.56 L 29.93 -15.78 L 30.92 -15.98 L 31.91 -16.16 L 32.91 -16.33 L 33.91 -16.48 L 34.91 -16.61 L 35.91 -16.72 L 36.92 -16.82 L 37.92 -16.9 L 38.93 -16.96 L 39.94 -17.01 L 40.95 -17.03 L 41.96 -17.04 L 41.96 -0.04 L 41.24 -0.03 L 40.52 -0.02 L 39.8 0.02 L 39.09 0.06 L 38.37 0.12 L 37.66 0.19 L 36.94 0.27 L 36.23 0.36 L 35.52 0.47 L 34.81 0.59 L 34.1 0.72 L 33.4 0.86 L 32.69 1.02 L 32.0 1.19 L 31.3 1.37 L 30.6 1.56 L 29.91 1.76 L 29.23 1.98 L 28.55 2.21 L 27.87 2.45 L 27.19 2.71 L 26.52 2.97 L 25.85 3.25 L 25.19 3.53 L 24.54 3.83 L 23.89 4.15 L 23.24 4.47 L 22.6 4.8 L 21.96 5.15 L 21.33 5.5 L 20.71 5.87 L 20.1 6.25 L 19.48 6.63 L 18.88 7.03 L 18.28 7.44 L 17.69 7.86 L 17.11 8.29 L 16.54 8.73 L 15.97 9.18 L 15.41 9.64 L 14.85 10.11 L 14.31 10.59 L 13.77 11.08 L 13.24 11.58 L 12.72 12.09 L 12.21 12.61 L 11.71 13.13 L 11.21 13.67 L 10.73 14.21 L 10.25 14.76 L 9.79 15.32 L -3.24 4.39 Z","closed":"M -17.04 42.96 L -17.03 41.94 L -17.01 40.92 L -16.96 39.9 L -16.9 38.88 L -16.83 37.86 L -16.73 36.84 L -16.62 35.82 L -16.49 34.81 L -16.35 33.8 L -16.19 32.79 L -16.01 31.79 L -15.81 30.78 L -15.6 29.79 L -15.37 28.79 L -15.13 27.8 L -14.86 26.81 L -14.58 25.83 L -14.29 24.86 L -13.98 23.88 L -13.65 22.92 L -13.31 21.96 L -12.95 21.01 L -12.57 20.06 L -12.18 19.12 L -11.77 18.18 L -11.35 17.26 L -10.91 16.34 L -10.46 15.42 L -9.99 14.52 L -9.51 13.63 L -9.01 12.74 L -8.5 11.86 L -7.97 10.99 L -7.43 10.13 L -6.87 9.28 L -6.3 8.44 L -5.71 7.61 L -5.11 6.79 L -4.5 5.98 L -3.88 5.18 L -3.24 4.39 L 9.79 15.32 L 9.33 15.88 L 8.89 16.46 L 8.45 17.04 L 8.02 17.63 L 7.61 18.22 L 7.2 18.82 L 6.8 19.43 L 6.42 20.05 L 6.04 20.67 L 5.68 21.3 L 5.32 21.94 L 4.98 22.58 L 4.64 23.23 L 4.32 23.88 L 4.01 24.54 L 3.71 25.2 L 3.42 25.87 L 3.14 26.55 L 2.87 27.23 L 2.62 27.91 L 2.37 28.6 L 2.14 29.29 L 1.92 29.99 L 1.71 30.69 L 1.51 31.39 L 1.32 32.1 L 1.15 32.81 L 0.98 33.52 L 0.83 34.23 L 0.7 34.95 L 0.57 35.67 L 0.45 36.4 L 0.35 37.12 L 0.26 37.85 L 0.18 38.57 L 0.11 39.3 L 0.06 40.03 L 0.01 40.76 L -0.02 41.5 L -0.03 42.23 L -0.04 42.96 L -17.04 42.96 Z","forecourt":{"line":[-14.24,-14.24,-9.54,-9.54],"head":"M -8.64 -8.64 L -10.65 -9.25 L -9.25 -10.65 L -8.64 -8.64 Z"},"source":"Timber Floors 63 floor plan (fix v2), 24 November 2026"},"displays":[{"id":"DISPLAY","label":"Display","status":"Reserved","x":22.5,"y":33.0,"w":3.0,"h":6.0}]};
   var CFG = readJSON('atfa-expo27-config') || {};
   var SNAP = readJSON('atfa-expo27-snapshot');
+  var BOOKING = !!(SNAP && SNAP.booking);
 
   var SIZES = GEO.sizes;
   var LOOK = {
@@ -5252,6 +5374,19 @@ ATFA_EXPO27_CSS;
     return mailtoHref(s);
   }
 
+  // Online booking in EPOXY: only when the data came through the website (which checked
+  // EPOXY could be reached) and the stand is free. Otherwise the stand gets an enquiry.
+  function canBook(s) {
+    return !!(BOOKING && CFG.bookingUrl && s && s.status === 'available');
+  }
+
+  function actionHref(s) {
+    if (canBook(s)) {
+      return CFG.bookingUrl + (CFG.bookingUrl.indexOf('?') > -1 ? '&' : '?') + 'stand=' + encodeURIComponent(s.id);
+    }
+    return enquiryHref(s);
+  }
+
   function badgeText(s) {
     return { available: 'Available', hold: 'On hold', sold: 'Exhibitor', loading: 'Checking', unknown: 'Not confirmed' }[s.status];
   }
@@ -5285,7 +5420,7 @@ ATFA_EXPO27_CSS;
           text: 'We couldn’t confirm live availability just now. Send an enquiry and we’ll check this stand for you.'
         }));
       }
-      foot.appendChild(el('a', { className: 'afpx-btn', href: enquiryHref(s), text: 'Enquire about stand ' + s.id }));
+      foot.appendChild(el('a', { className: 'afpx-btn', href: actionHref(s), text: (canBook(s) ? 'Book stand ' : 'Enquire about stand ') + s.id }));
       if (CFG.enquiryEmail) {
         foot.appendChild(el('p', { className: 'afpx-alt' }, ['Or email ', el('a', { href: mailtoHref(s), text: CFG.enquiryEmail })]));
       }
@@ -5892,6 +6027,7 @@ ATFA_EXPO27_CSS;
   function load(first) {
     var hadData = !first && lastUpdated !== null, liveDone = false;
     if (first && SNAP && usable(SNAP.stands)) {
+      BOOKING = !!SNAP.booking;
       applyRows(SNAP.stands);
       lastUpdated = SNAP.updated || null;
       hadData = true;
@@ -5909,7 +6045,9 @@ ATFA_EXPO27_CSS;
         .then(function (data) {
           if (liveDone || !data || !usable(data.stands)) { return; }
           if (hadData && !newer(data.updated, lastUpdated)) { return; }
-          applyRows(data.stands);
+          BOOKING = !!data.booking;
+          BOOKING = !!data.booking;
+        applyRows(data.stands);
           lastUpdated = data.updated || lastUpdated;
           hadData = true;
         })
@@ -5921,6 +6059,7 @@ ATFA_EXPO27_CSS;
       .then(function (data) {
         if (!data || !usable(data.stands)) { throw new Error('No stand data'); }
         liveDone = true;
+        BOOKING = !!data.booking;
         applyRows(data.stands);
         lastUpdated = data.updated || lastUpdated;
         hadData = true;
@@ -5933,6 +6072,7 @@ ATFA_EXPO27_CSS;
           .then(function (text) {
             var rows = rowsFromCSV(text);
             if (!usable(rows)) { throw new Error('No stand rows'); }
+            BOOKING = false;
             applyRows(rows);
             lastUpdated = new Date().toISOString();
             setNotice('');
@@ -5950,7 +6090,7 @@ ATFA_EXPO27_CSS;
 
   // Small hook for testing and for staff checking the plan from the console.
   window.ATFAExpo27 = {
-    version: CFG.version || '3.6.1',
+    version: CFG.version || '3.7.0',
     reload: function () { load(false); },
     stands: function () {
       return STANDS.map(function (s) { return { id: s.id, status: s.status, name: s.name, url: s.url, open: s.open }; });
